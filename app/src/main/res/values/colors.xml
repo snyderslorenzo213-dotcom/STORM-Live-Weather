@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="storm_bg">#06080C</color>
+    <color name="storm_panel">#0E141D</color>
+    <color name="storm_accent">#5CC8FF</color>
+</resources>

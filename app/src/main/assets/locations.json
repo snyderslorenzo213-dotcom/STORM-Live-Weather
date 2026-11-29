@@ -1,0 +1,2055 @@
+{
+  "version": 1,
+  "generated": "2026-11-29",
+  "attribution": "Weather data by Open-Meteo.com (CC BY 4.0). All scenery is original STORM artwork rendered procedurally at native resolution.",
+  "collections": [
+    {
+      "id": "coast",
+      "name": "Coast & Winelands",
+      "blurb": "Ocean, cliffs, lagoons and vineyard valleys from the Cape to Zululand."
+    },
+    {
+      "id": "city",
+      "name": "City Skylines",
+      "blurb": "Highveld towers, jacaranda avenues and long golden afternoons."
+    },
+    {
+      "id": "township",
+      "name": "Township Beauty",
+      "blurb": "Hillside homes, churches, school grounds, street trees and evening lights \u2014 neighbourhoods shown with the warmth and character they hold."
+    },
+    {
+      "id": "bushveld",
+      "name": "Bushveld & Escarpment",
+      "blurb": "Thorn trees, koppies and subtropical ridges under enormous skies."
+    },
+    {
+      "id": "karoo",
+      "name": "Karoo & River Country",
+      "blurb": "Red earth, goldfields horizons and the Orange River running green."
+    }
+  ],
+  "locations": [
+    {
+      "id": "jeffreys-bay",
+      "name": "Jeffreys Bay",
+      "province": "Eastern Cape",
+      "latitude": -34.0506,
+      "longitude": 24.9089,
+      "archetype": "coast",
+      "collection": "coast",
+      "scene": {
+        "terrain": "dunes",
+        "water": "ocean",
+        "foreground": "palms",
+        "structures": [],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#7cc0dc",
+          "#e4f2f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#43636f",
+          "#6b8b95"
+        ],
+        "mid": [
+          "#274640",
+          "#3a6155"
+        ],
+        "near": [
+          "#0b1a17",
+          "#122622"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#f9d39a",
+        "light": "#ffdca8"
+      },
+      "blurb": "Long right-hand point breaks, warm sand and the wide Indian Ocean horizon."
+    },
+    {
+      "id": "gqeberha",
+      "name": "Gqeberha",
+      "province": "Eastern Cape",
+      "latitude": -33.9608,
+      "longitude": 25.6022,
+      "archetype": "coastCity",
+      "collection": "coast",
+      "scene": {
+        "terrain": "low",
+        "water": "ocean",
+        "foreground": "grass",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2a6f9f",
+          "#7fb0cd",
+          "#e0eef5"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#a8546b",
+          "#f6b884"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#33424e",
+          "#4a5c68"
+        ],
+        "mid": [
+          "#2a3a44",
+          "#3a4d58"
+        ],
+        "near": [
+          "#101a20",
+          "#16242c"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#8fd6e8",
+        "light": "#ffe0a8"
+      },
+      "blurb": "Port Elizabeth's bay, harbour lights and the Algoa Bay sea breeze."
+    },
+    {
+      "id": "humansdorp",
+      "name": "Humansdorp",
+      "province": "Eastern Cape",
+      "latitude": -34.0333,
+      "longitude": 24.7667,
+      "archetype": "winelands",
+      "collection": "coast",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "church"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a7fb4",
+          "#9cc8de",
+          "#f7e8c8"
+        ],
+        "skyDusk": [
+          "#3c2c4e",
+          "#cc7256",
+          "#f8c684"
+        ],
+        "skyNight": [
+          "#080d1c",
+          "#152036",
+          "#2b3248"
+        ],
+        "sun": "#ffeab4",
+        "moon": "#e8eefb",
+        "far": [
+          "#4f6a5c",
+          "#6f8a76"
+        ],
+        "mid": [
+          "#5d6f38",
+          "#8a9a4a"
+        ],
+        "near": [
+          "#2f3a20",
+          "#46512a"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e0b46a",
+        "light": "#ffd79a"
+      },
+      "blurb": "Dairy country between the coast and the Langkloof, gold light over green hills."
+    },
+    {
+      "id": "st-francis-bay",
+      "name": "St Francis Bay",
+      "province": "Eastern Cape",
+      "latitude": -34.1833,
+      "longitude": 24.8333,
+      "archetype": "lagoon",
+      "collection": "coast",
+      "scene": {
+        "terrain": "low",
+        "water": "canals",
+        "foreground": "palms",
+        "structures": [
+          "boats",
+          "rooftops"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#83c2dc",
+          "#e6f4f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#2f5548",
+          "#476f5c"
+        ],
+        "mid": [
+          "#1f4038",
+          "#2e5a4a"
+        ],
+        "near": [
+          "#0a1a16",
+          "#11241e"
+        ],
+        "water": [
+          "#1e5c66",
+          "#0a262e"
+        ],
+        "accent": "#f7cd94",
+        "light": "#ffdca8"
+      },
+      "blurb": "White-walled houses, black thatch and canals that catch the late sun."
+    },
+    {
+      "id": "cape-st-francis",
+      "name": "Cape St Francis",
+      "province": "Eastern Cape",
+      "latitude": -34.2,
+      "longitude": 24.8333,
+      "archetype": "coast",
+      "collection": "coast",
+      "scene": {
+        "terrain": "dunes",
+        "water": "ocean",
+        "foreground": "grass",
+        "structures": [
+          "lighthouse"
+        ],
+        "vegetation": "fynbos"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#7cc0dc",
+          "#e4f2f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#43636f",
+          "#6b8b95"
+        ],
+        "mid": [
+          "#274640",
+          "#3a6155"
+        ],
+        "near": [
+          "#0b1a17",
+          "#122622"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#fbe3b6",
+        "light": "#ffdca8"
+      },
+      "blurb": "The Seal Point lighthouse, dunes and a wild, unbroken coastline."
+    },
+    {
+      "id": "east-london",
+      "name": "East London",
+      "province": "Eastern Cape",
+      "latitude": -33.0153,
+      "longitude": 27.9116,
+      "archetype": "coastCity",
+      "collection": "coast",
+      "scene": {
+        "terrain": "low",
+        "water": "ocean",
+        "foreground": "grass",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2a6f9f",
+          "#7fb0cd",
+          "#e0eef5"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#a8546b",
+          "#f6b884"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#33424e",
+          "#4a5c68"
+        ],
+        "mid": [
+          "#2a3a44",
+          "#3a4d58"
+        ],
+        "near": [
+          "#101a20",
+          "#16242c"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#8fd6e8",
+        "light": "#ffe0a8"
+      },
+      "blurb": "The Buffalo City river mouth, beachfront promenade and Indian Ocean swell."
+    },
+    {
+      "id": "mthatha",
+      "name": "Mthatha",
+      "province": "Eastern Cape",
+      "latitude": -31.5889,
+      "longitude": 28.7844,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "river",
+        "foreground": "acacia",
+        "structures": [
+          "township",
+          "church"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8894f",
+        "light": "#ffcf87"
+      },
+      "blurb": "Green rolling hills around the Mthatha River and a busy, warm town centre."
+    },
+    {
+      "id": "port-alfred",
+      "name": "Port Alfred",
+      "province": "Eastern Cape",
+      "latitude": -33.5906,
+      "longitude": 26.891,
+      "archetype": "lagoon",
+      "collection": "coast",
+      "scene": {
+        "terrain": "hills",
+        "water": "river",
+        "foreground": "reeds",
+        "structures": [
+          "marina",
+          "boats"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#83c2dc",
+          "#e6f4f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#2f5548",
+          "#476f5c"
+        ],
+        "mid": [
+          "#1f4038",
+          "#2e5a4a"
+        ],
+        "near": [
+          "#0a1a16",
+          "#11241e"
+        ],
+        "water": [
+          "#1e5c66",
+          "#0a262e"
+        ],
+        "accent": "#e8d39a",
+        "light": "#ffdca8"
+      },
+      "blurb": "The Kowie River mouth, small-boat marina and gentle coastal hills."
+    },
+    {
+      "id": "cape-town",
+      "name": "Cape Town",
+      "province": "Western Cape",
+      "latitude": -33.9249,
+      "longitude": 18.4241,
+      "archetype": "coastCity",
+      "collection": "coast",
+      "scene": {
+        "terrain": "table",
+        "water": "ocean",
+        "foreground": "fynbos",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "fynbos"
+      },
+      "palette": {
+        "skyDay": [
+          "#2a6f9f",
+          "#7fb0cd",
+          "#e0eef5"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#a8546b",
+          "#f6b884"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#33424e",
+          "#4a5c68"
+        ],
+        "mid": [
+          "#2a3a44",
+          "#3a4d58"
+        ],
+        "near": [
+          "#101a20",
+          "#16242c"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#f2c79a",
+        "light": "#ffe0a8"
+      },
+      "blurb": "Table Mountain's flat crown above the city bowl, with the Atlantic beyond."
+    },
+    {
+      "id": "stellenbosch",
+      "name": "Stellenbosch",
+      "province": "Western Cape",
+      "latitude": -33.9321,
+      "longitude": 18.8602,
+      "archetype": "winelands",
+      "collection": "coast",
+      "scene": {
+        "terrain": "mountains",
+        "water": "none",
+        "foreground": "oaks",
+        "structures": [
+          "vineyards"
+        ],
+        "vegetation": "vineyards"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a7fb4",
+          "#9cc8de",
+          "#f7e8c8"
+        ],
+        "skyDusk": [
+          "#3c2c4e",
+          "#cc7256",
+          "#f8c684"
+        ],
+        "skyNight": [
+          "#080d1c",
+          "#152036",
+          "#2b3248"
+        ],
+        "sun": "#ffeab4",
+        "moon": "#e8eefb",
+        "far": [
+          "#4f6a5c",
+          "#6f8a76"
+        ],
+        "mid": [
+          "#5d6f38",
+          "#8a9a4a"
+        ],
+        "near": [
+          "#2f3a20",
+          "#46512a"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e0b46a",
+        "light": "#ffd79a"
+      },
+      "blurb": "Oak-lined streets, Cape Dutch gables and vineyard rows climbing the valley."
+    },
+    {
+      "id": "george",
+      "name": "George",
+      "province": "Western Cape",
+      "latitude": -33.9641,
+      "longitude": 22.4622,
+      "archetype": "mountain",
+      "collection": "coast",
+      "scene": {
+        "terrain": "mountains",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "town"
+        ],
+        "vegetation": "forest"
+      },
+      "palette": {
+        "skyDay": [
+          "#2566a0",
+          "#74aed4",
+          "#e2f0f7"
+        ],
+        "skyDusk": [
+          "#241c4a",
+          "#99506f",
+          "#f4ad85"
+        ],
+        "skyNight": [
+          "#040a1c",
+          "#0c1d3c",
+          "#1c3556"
+        ],
+        "sun": "#fff0c4",
+        "moon": "#e8eefb",
+        "far": [
+          "#3a5a7a",
+          "#5a7d99"
+        ],
+        "mid": [
+          "#25463a",
+          "#356050"
+        ],
+        "near": [
+          "#0c1a16",
+          "#132622"
+        ],
+        "water": [
+          "#1c4a5e",
+          "#0a2028"
+        ],
+        "accent": "#cfe6f2",
+        "light": "#ffdca8"
+      },
+      "blurb": "The Outeniqua range behind a green garden town on the Garden Route."
+    },
+    {
+      "id": "knysna",
+      "name": "Knysna",
+      "province": "Western Cape",
+      "latitude": -34.0363,
+      "longitude": 23.0471,
+      "archetype": "lagoon",
+      "collection": "coast",
+      "scene": {
+        "terrain": "heads",
+        "water": "lagoon",
+        "foreground": "reeds",
+        "structures": [
+          "boats"
+        ],
+        "vegetation": "forest"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#83c2dc",
+          "#e6f4f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#2f5548",
+          "#476f5c"
+        ],
+        "mid": [
+          "#1f4038",
+          "#2e5a4a"
+        ],
+        "near": [
+          "#0a1a16",
+          "#11241e"
+        ],
+        "water": [
+          "#1e5c66",
+          "#0a262e"
+        ],
+        "accent": "#e8d39a",
+        "light": "#ffdca8"
+      },
+      "blurb": "The Heads, the lagoon at slack tide and indigenous forest to the waterline."
+    },
+    {
+      "id": "mossel-bay",
+      "name": "Mossel Bay",
+      "province": "Western Cape",
+      "latitude": -34.1831,
+      "longitude": 22.146,
+      "archetype": "coast",
+      "collection": "coast",
+      "scene": {
+        "terrain": "cliffs",
+        "water": "ocean",
+        "foreground": "grass",
+        "structures": [
+          "lighthouse",
+          "town"
+        ],
+        "vegetation": "fynbos"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#7cc0dc",
+          "#e4f2f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#43636f",
+          "#6b8b95"
+        ],
+        "mid": [
+          "#274640",
+          "#3a6155"
+        ],
+        "near": [
+          "#0b1a17",
+          "#122622"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#f7cd94",
+        "light": "#ffdca8"
+      },
+      "blurb": "Cliff-top views over the bay, the lighthouse and the Cape St Blaize cave."
+    },
+    {
+      "id": "hermanus",
+      "name": "Hermanus",
+      "province": "Western Cape",
+      "latitude": -34.4187,
+      "longitude": 19.2345,
+      "archetype": "coast",
+      "collection": "coast",
+      "scene": {
+        "terrain": "cliffs",
+        "water": "ocean",
+        "foreground": "fynbos",
+        "structures": [
+          "town"
+        ],
+        "vegetation": "fynbos"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#7cc0dc",
+          "#e4f2f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#43636f",
+          "#6b8b95"
+        ],
+        "mid": [
+          "#274640",
+          "#3a6155"
+        ],
+        "near": [
+          "#0b1a17",
+          "#122622"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#fbe3b6",
+        "light": "#ffdca8"
+      },
+      "blurb": "Cliff paths above Walker Bay, fynbos in flower and southern right whales."
+    },
+    {
+      "id": "johannesburg",
+      "name": "Johannesburg",
+      "province": "Gauteng",
+      "latitude": -26.2041,
+      "longitude": 28.0473,
+      "archetype": "city",
+      "collection": "city",
+      "scene": {
+        "terrain": "koppies",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "jacaranda"
+      },
+      "palette": {
+        "skyDay": [
+          "#2b6b9c",
+          "#86b6d4",
+          "#eaf2f7"
+        ],
+        "skyDusk": [
+          "#2b2148",
+          "#bd5a6e",
+          "#f4b283"
+        ],
+        "skyNight": [
+          "#060a16",
+          "#101a2e",
+          "#25314a"
+        ],
+        "sun": "#ffeec6",
+        "moon": "#e8eefb",
+        "far": [
+          "#5d6f7c",
+          "#7f909b"
+        ],
+        "mid": [
+          "#3c4b57",
+          "#54646f"
+        ],
+        "near": [
+          "#151b22",
+          "#1e262e"
+        ],
+        "water": [
+          "#2a3d46",
+          "#121c22"
+        ],
+        "accent": "#9fd4ea",
+        "light": "#ffd79a"
+      },
+      "blurb": "Highveld skyline, mine koppies and purple jacaranda along the avenues."
+    },
+    {
+      "id": "soweto",
+      "name": "Soweto",
+      "province": "Gauteng",
+      "latitude": -26.2678,
+      "longitude": 27.8585,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township",
+          "towers"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#f0a35e",
+        "light": "#ffcf87"
+      },
+      "blurb": "Orlando's twin cooling towers, wide streets, family homes and evening lights."
+    },
+    {
+      "id": "alexandra",
+      "name": "Alexandra",
+      "province": "Gauteng",
+      "latitude": -26.1036,
+      "longitude": 28.094,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8894f",
+        "light": "#ffcf87"
+      },
+      "blurb": "Gomora's close-knit streets and rooftops with the Sandton skyline on the ridge."
+    },
+    {
+      "id": "pretoria",
+      "name": "Pretoria",
+      "province": "Gauteng",
+      "latitude": -25.7479,
+      "longitude": 28.2293,
+      "archetype": "city",
+      "collection": "city",
+      "scene": {
+        "terrain": "koppies",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "skyline",
+          "union"
+        ],
+        "vegetation": "jacaranda"
+      },
+      "palette": {
+        "skyDay": [
+          "#2b6b9c",
+          "#86b6d4",
+          "#eaf2f7"
+        ],
+        "skyDusk": [
+          "#2b2148",
+          "#bd5a6e",
+          "#f4b283"
+        ],
+        "skyNight": [
+          "#060a16",
+          "#101a2e",
+          "#25314a"
+        ],
+        "sun": "#ffeec6",
+        "moon": "#e8eefb",
+        "far": [
+          "#5d6f7c",
+          "#7f909b"
+        ],
+        "mid": [
+          "#3c4b57",
+          "#54646f"
+        ],
+        "near": [
+          "#151b22",
+          "#1e262e"
+        ],
+        "water": [
+          "#2a3d46",
+          "#121c22"
+        ],
+        "accent": "#c9a0d8",
+        "light": "#ffd79a"
+      },
+      "blurb": "Jacaranda canopy, the Union Buildings on the ridge and warm Highveld evenings."
+    },
+    {
+      "id": "tembisa",
+      "name": "Tembisa",
+      "province": "Gauteng",
+      "latitude": -25.9964,
+      "longitude": 28.2268,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8894f",
+        "light": "#ffcf87"
+      },
+      "blurb": "A hillside of homes, school grounds and small businesses along the ridge."
+    },
+    {
+      "id": "katlehong",
+      "name": "Katlehong",
+      "province": "Gauteng",
+      "latitude": -26.3333,
+      "longitude": 28.15,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#f0a35e",
+        "light": "#ffcf87"
+      },
+      "blurb": "Golden hour over East Rand streets, street trees and quiet afternoon light."
+    },
+    {
+      "id": "eldorado-park",
+      "name": "Eldorado Park",
+      "province": "Gauteng",
+      "latitude": -26.2833,
+      "longitude": 27.9333,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8a05e",
+        "light": "#ffcf87"
+      },
+      "blurb": "Neat gardens, wide avenues and long Highveld sunsets over the south of the city."
+    },
+    {
+      "id": "durban",
+      "name": "Durban",
+      "province": "KwaZulu-Natal",
+      "latitude": -29.8587,
+      "longitude": 31.0218,
+      "archetype": "coastCity",
+      "collection": "coast",
+      "scene": {
+        "terrain": "low",
+        "water": "ocean",
+        "foreground": "palms",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2a6f9f",
+          "#7fb0cd",
+          "#e0eef5"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#a8546b",
+          "#f6b884"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#33424e",
+          "#4a5c68"
+        ],
+        "mid": [
+          "#2a3a44",
+          "#3a4d58"
+        ],
+        "near": [
+          "#101a20",
+          "#16242c"
+        ],
+        "water": [
+          "#1a5a6d",
+          "#07222c"
+        ],
+        "accent": "#7fe0d8",
+        "light": "#ffe0a8"
+      },
+      "blurb": "Golden Mile beachfront, tall palms bending in the wind and warm surf."
+    },
+    {
+      "id": "umlazi",
+      "name": "Umlazi",
+      "province": "KwaZulu-Natal",
+      "latitude": -29.9667,
+      "longitude": 30.8833,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "palms",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#8fe0b0",
+        "light": "#ffcf87"
+      },
+      "blurb": "Umlazi's green valley of homes, schools and churches above the coast."
+    },
+    {
+      "id": "kwamashu",
+      "name": "KwaMashu",
+      "province": "KwaZulu-Natal",
+      "latitude": -29.7333,
+      "longitude": 30.9833,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8894f",
+        "light": "#ffcf87"
+      },
+      "blurb": "Subtropical hillside, dense tree cover and warm evening light over the rooftops."
+    },
+    {
+      "id": "richards-bay",
+      "name": "Richards Bay",
+      "province": "KwaZulu-Natal",
+      "latitude": -28.7807,
+      "longitude": 32.0383,
+      "archetype": "lagoon",
+      "collection": "coast",
+      "scene": {
+        "terrain": "dunes",
+        "water": "lagoon",
+        "foreground": "palms",
+        "structures": [
+          "boats"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2f7fb8",
+          "#83c2dc",
+          "#e6f4f7"
+        ],
+        "skyDusk": [
+          "#2b2154",
+          "#b05a70",
+          "#f9c085"
+        ],
+        "skyNight": [
+          "#050a1c",
+          "#0e2342",
+          "#22405f"
+        ],
+        "sun": "#fff2c8",
+        "moon": "#e8eefb",
+        "far": [
+          "#2f5548",
+          "#476f5c"
+        ],
+        "mid": [
+          "#1f4038",
+          "#2e5a4a"
+        ],
+        "near": [
+          "#0a1a16",
+          "#11241e"
+        ],
+        "water": [
+          "#1e5c66",
+          "#0a262e"
+        ],
+        "accent": "#7fe0d8",
+        "light": "#ffdca8"
+      },
+      "blurb": "Mhlathuze lagoon, mangrove edges and the Zululand dune forest."
+    },
+    {
+      "id": "bloemfontein",
+      "name": "Bloemfontein",
+      "province": "Free State",
+      "latitude": -29.0852,
+      "longitude": 26.1596,
+      "archetype": "city",
+      "collection": "city",
+      "scene": {
+        "terrain": "koppies",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "skyline",
+          "towers"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2b6b9c",
+          "#86b6d4",
+          "#eaf2f7"
+        ],
+        "skyDusk": [
+          "#2b2148",
+          "#bd5a6e",
+          "#f4b283"
+        ],
+        "skyNight": [
+          "#060a16",
+          "#101a2e",
+          "#25314a"
+        ],
+        "sun": "#ffeec6",
+        "moon": "#e8eefb",
+        "far": [
+          "#5d6f7c",
+          "#7f909b"
+        ],
+        "mid": [
+          "#3c4b57",
+          "#54646f"
+        ],
+        "near": [
+          "#151b22",
+          "#1e262e"
+        ],
+        "water": [
+          "#2a3d46",
+          "#121c22"
+        ],
+        "accent": "#f0c08a",
+        "light": "#ffd79a"
+      },
+      "blurb": "The City of Roses, wide Highveld skies and koppies on the horizon."
+    },
+    {
+      "id": "welkom",
+      "name": "Welkom",
+      "province": "Free State",
+      "latitude": -27.9864,
+      "longitude": 26.7356,
+      "archetype": "karoo",
+      "collection": "karoo",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "mine"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#4a80ae",
+          "#b3cfe0",
+          "#faeccd"
+        ],
+        "skyDusk": [
+          "#3f2b48",
+          "#d4733f",
+          "#fac680"
+        ],
+        "skyNight": [
+          "#070b18",
+          "#141f33",
+          "#2e3346"
+        ],
+        "sun": "#ffefbe",
+        "moon": "#e8eefb",
+        "far": [
+          "#8a6a4e",
+          "#a88363"
+        ],
+        "mid": [
+          "#a07a4a",
+          "#c09a62"
+        ],
+        "near": [
+          "#6a4a2a",
+          "#7f5c36"
+        ],
+        "water": [
+          "#3a5a62",
+          "#1a2c32"
+        ],
+        "accent": "#d9a05e",
+        "light": "#ffd79a"
+      },
+      "blurb": "Goldfields horizon, mine dumps and enormous Free State sunsets."
+    },
+    {
+      "id": "kimberley",
+      "name": "Kimberley",
+      "province": "Northern Cape",
+      "latitude": -28.7282,
+      "longitude": 24.7499,
+      "archetype": "karoo",
+      "collection": "karoo",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "mine"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#4a80ae",
+          "#b3cfe0",
+          "#faeccd"
+        ],
+        "skyDusk": [
+          "#3f2b48",
+          "#d4733f",
+          "#fac680"
+        ],
+        "skyNight": [
+          "#070b18",
+          "#141f33",
+          "#2e3346"
+        ],
+        "sun": "#ffefbe",
+        "moon": "#e8eefb",
+        "far": [
+          "#8a6a4e",
+          "#a88363"
+        ],
+        "mid": [
+          "#a07a4a",
+          "#c09a62"
+        ],
+        "near": [
+          "#6a4a2a",
+          "#7f5c36"
+        ],
+        "water": [
+          "#3a5a62",
+          "#1a2c32"
+        ],
+        "accent": "#d9a05e",
+        "light": "#ffd79a"
+      },
+      "blurb": "The Big Hole, red earth and a dry, brilliant Northern Cape sky."
+    },
+    {
+      "id": "upington",
+      "name": "Upington",
+      "province": "Northern Cape",
+      "latitude": -28.4478,
+      "longitude": 21.2561,
+      "archetype": "river",
+      "collection": "karoo",
+      "scene": {
+        "terrain": "flat",
+        "water": "river",
+        "foreground": "reeds",
+        "structures": [
+          "vineyards"
+        ],
+        "vegetation": "vineyards"
+      },
+      "palette": {
+        "skyDay": [
+          "#3f7fae",
+          "#b3cfe0",
+          "#fbeed0"
+        ],
+        "skyDusk": [
+          "#3f2b48",
+          "#d4733f",
+          "#fac680"
+        ],
+        "skyNight": [
+          "#070b18",
+          "#141f33",
+          "#2e3346"
+        ],
+        "sun": "#ffefbe",
+        "moon": "#e8eefb",
+        "far": [
+          "#8a6a4e",
+          "#a88363"
+        ],
+        "mid": [
+          "#7a6a3a",
+          "#9a8a4a"
+        ],
+        "near": [
+          "#4a3a22",
+          "#5c4a2c"
+        ],
+        "water": [
+          "#3a6a7a",
+          "#1a3440"
+        ],
+        "accent": "#e8b06a",
+        "light": "#ffd79a"
+      },
+      "blurb": "The Orange River running green through the Kalahari, date palms and vineyards."
+    },
+    {
+      "id": "polokwane",
+      "name": "Polokwane",
+      "province": "Limpopo",
+      "latitude": -23.9045,
+      "longitude": 29.4689,
+      "archetype": "bushveld",
+      "collection": "bushveld",
+      "scene": {
+        "terrain": "koppies",
+        "water": "none",
+        "foreground": "acacia",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a78a0",
+          "#9cc0ce",
+          "#f7e2c6"
+        ],
+        "skyDusk": [
+          "#3c2542",
+          "#ca6545",
+          "#f8ba72"
+        ],
+        "skyNight": [
+          "#080c18",
+          "#141d30",
+          "#322a40"
+        ],
+        "sun": "#ffe6a8",
+        "moon": "#e8eefb",
+        "far": [
+          "#5a5a3a",
+          "#7a7a4e"
+        ],
+        "mid": [
+          "#6a5a2e",
+          "#8a7a3e"
+        ],
+        "near": [
+          "#2e2618",
+          "#3f3520"
+        ],
+        "water": [
+          "#2e4a4a",
+          "#142424"
+        ],
+        "accent": "#e8b46a",
+        "light": "#ffcf87"
+      },
+      "blurb": "Bushveld koppies, warm dry air and a broad, open Limpopo sky."
+    },
+    {
+      "id": "seshego",
+      "name": "Seshego",
+      "province": "Limpopo",
+      "latitude": -23.8667,
+      "longitude": 29.3833,
+      "archetype": "township",
+      "collection": "township",
+      "scene": {
+        "terrain": "hills",
+        "water": "none",
+        "foreground": "acacia",
+        "structures": [
+          "township"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a76b0",
+          "#93c0dd",
+          "#f7e2c2"
+        ],
+        "skyDusk": [
+          "#3d2a52",
+          "#d8734c",
+          "#f9c074"
+        ],
+        "skyNight": [
+          "#0a0f1e",
+          "#18203a",
+          "#332a4a"
+        ],
+        "sun": "#ffe9b8",
+        "moon": "#e8eefb",
+        "far": [
+          "#6b5a4e",
+          "#8d7a64"
+        ],
+        "mid": [
+          "#3e4a30",
+          "#5a6a3c"
+        ],
+        "near": [
+          "#2a211c",
+          "#3a2f26"
+        ],
+        "water": [
+          "#2c4a52",
+          "#14262c"
+        ],
+        "accent": "#e8b46a",
+        "light": "#ffcf87"
+      },
+      "blurb": "Hillside homes under acacia trees, with long golden bushveld light."
+    },
+    {
+      "id": "mbombela",
+      "name": "Mbombela",
+      "province": "Mpumalanga",
+      "latitude": -25.4753,
+      "longitude": 30.9694,
+      "archetype": "mountain",
+      "collection": "bushveld",
+      "scene": {
+        "terrain": "mountains",
+        "water": "river",
+        "foreground": "grass",
+        "structures": [
+          "town"
+        ],
+        "vegetation": "forest"
+      },
+      "palette": {
+        "skyDay": [
+          "#2566a0",
+          "#74aed4",
+          "#e2f0f7"
+        ],
+        "skyDusk": [
+          "#241c4a",
+          "#99506f",
+          "#f4ad85"
+        ],
+        "skyNight": [
+          "#040a1c",
+          "#0c1d3c",
+          "#1c3556"
+        ],
+        "sun": "#fff0c4",
+        "moon": "#e8eefb",
+        "far": [
+          "#3a5a7a",
+          "#5a7d99"
+        ],
+        "mid": [
+          "#25463a",
+          "#356050"
+        ],
+        "near": [
+          "#0c1a16",
+          "#132622"
+        ],
+        "water": [
+          "#1c4a5e",
+          "#0a2028"
+        ],
+        "accent": "#a8d8b0",
+        "light": "#ffdca8"
+      },
+      "blurb": "Subtropical green, the Crocodile River and forested escarpment ridges."
+    },
+    {
+      "id": "nelspruit",
+      "name": "Nelspruit",
+      "province": "Mpumalanga",
+      "latitude": -25.4658,
+      "longitude": 30.9853,
+      "archetype": "mountain",
+      "collection": "bushveld",
+      "scene": {
+        "terrain": "mountains",
+        "water": "none",
+        "foreground": "palms",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "forest"
+      },
+      "palette": {
+        "skyDay": [
+          "#2566a0",
+          "#74aed4",
+          "#e2f0f7"
+        ],
+        "skyDusk": [
+          "#241c4a",
+          "#99506f",
+          "#f4ad85"
+        ],
+        "skyNight": [
+          "#040a1c",
+          "#0c1d3c",
+          "#1c3556"
+        ],
+        "sun": "#fff0c4",
+        "moon": "#e8eefb",
+        "far": [
+          "#3a5a7a",
+          "#5a7d99"
+        ],
+        "mid": [
+          "#25463a",
+          "#356050"
+        ],
+        "near": [
+          "#0c1a16",
+          "#132622"
+        ],
+        "water": [
+          "#1c4a5e",
+          "#0a2028"
+        ],
+        "accent": "#a8d8b0",
+        "light": "#ffdca8"
+      },
+      "blurb": "Mbombela's city centre under the Lowveld escarpment, humid and green."
+    },
+    {
+      "id": "emalahleni",
+      "name": "Emalahleni",
+      "province": "Mpumalanga",
+      "latitude": -25.877,
+      "longitude": 29.2008,
+      "archetype": "city",
+      "collection": "city",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "grass",
+        "structures": [
+          "skyline"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#2b6b9c",
+          "#86b6d4",
+          "#eaf2f7"
+        ],
+        "skyDusk": [
+          "#2b2148",
+          "#bd5a6e",
+          "#f4b283"
+        ],
+        "skyNight": [
+          "#060a16",
+          "#101a2e",
+          "#25314a"
+        ],
+        "sun": "#ffeec6",
+        "moon": "#e8eefb",
+        "far": [
+          "#5d6f7c",
+          "#7f909b"
+        ],
+        "mid": [
+          "#3c4b57",
+          "#54646f"
+        ],
+        "near": [
+          "#151b22",
+          "#1e262e"
+        ],
+        "water": [
+          "#2a3d46",
+          "#121c22"
+        ],
+        "accent": "#f0a35e",
+        "light": "#ffd79a"
+      },
+      "blurb": "Highveld coal country with wide horizons and dramatic late-afternoon light."
+    },
+    {
+      "id": "rustenburg",
+      "name": "Rustenburg",
+      "province": "North West",
+      "latitude": -25.6672,
+      "longitude": 27.2424,
+      "archetype": "bushveld",
+      "collection": "bushveld",
+      "scene": {
+        "terrain": "koppies",
+        "water": "none",
+        "foreground": "acacia",
+        "structures": [
+          "town"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a78a0",
+          "#9cc0ce",
+          "#f7e2c6"
+        ],
+        "skyDusk": [
+          "#3c2542",
+          "#ca6545",
+          "#f8ba72"
+        ],
+        "skyNight": [
+          "#080c18",
+          "#141d30",
+          "#322a40"
+        ],
+        "sun": "#ffe6a8",
+        "moon": "#e8eefb",
+        "far": [
+          "#5a5a3a",
+          "#7a7a4e"
+        ],
+        "mid": [
+          "#6a5a2e",
+          "#8a7a3e"
+        ],
+        "near": [
+          "#2e2618",
+          "#3f3520"
+        ],
+        "water": [
+          "#2e4a4a",
+          "#142424"
+        ],
+        "accent": "#e8b46a",
+        "light": "#ffcf87"
+      },
+      "blurb": "The Magaliesberg foothills, thorn trees and hot, clear Bushveld days."
+    },
+    {
+      "id": "mahikeng",
+      "name": "Mahikeng",
+      "province": "North West",
+      "latitude": -25.85,
+      "longitude": 25.6333,
+      "archetype": "bushveld",
+      "collection": "bushveld",
+      "scene": {
+        "terrain": "flat",
+        "water": "none",
+        "foreground": "acacia",
+        "structures": [
+          "town"
+        ],
+        "vegetation": "none"
+      },
+      "palette": {
+        "skyDay": [
+          "#3a78a0",
+          "#9cc0ce",
+          "#f7e2c6"
+        ],
+        "skyDusk": [
+          "#3c2542",
+          "#ca6545",
+          "#f8ba72"
+        ],
+        "skyNight": [
+          "#080c18",
+          "#141d30",
+          "#322a40"
+        ],
+        "sun": "#ffe6a8",
+        "moon": "#e8eefb",
+        "far": [
+          "#5a5a3a",
+          "#7a7a4e"
+        ],
+        "mid": [
+          "#6a5a2e",
+          "#8a7a3e"
+        ],
+        "near": [
+          "#2e2618",
+          "#3f3520"
+        ],
+        "water": [
+          "#2e4a4a",
+          "#142424"
+        ],
+        "accent": "#e8b46a",
+        "light": "#ffcf87"
+      },
+      "blurb": "Wide savanna streets, big skies and slow, warm North West afternoons."
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>STORM · South African Live Wallpapers</title>
+<meta name="description" content="36 South African locations as weather-responsive 4K live wallpapers. Free, forever." />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M13 2 5 13.2h5.2L9 22l8-11.6h-5.2L13 2Z" fill="currentColor"/></svg>
+    </span>
+    <div>
+      <strong>STORM</strong>
+      <span>Live Weather</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill free">Free · no subscriptions</span>
+    <a class="pill ghost" href="#collection">All 36 locations</a>
+  </div>
+</header>
+
+<main>
+  <!-- ---------------------------------------------------------------- hero -->
+  <section class="hero-grid">
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <canvas id="stage-canvas" aria-label="Live wallpaper preview"></canvas>
+        <div class="stage-grain" aria-hidden="true"></div>
+        <div class="stage-top">
+          <span class="chip live" id="live-chip" hidden><i></i>Live weather</span>
+          <span class="chip" id="time-chip">Day</span>
+        </div>
+        <div class="stage-bottom">
+          <div>
+            <p class="place" id="place-name">Cape Town</p>
+            <p class="place-sub" id="place-sub">Western Cape · Table Mountain's flat crown above the city bowl</p>
+          </div>
+          <div class="readout">
+            <p class="readout-main" id="weather-main">Clear · 24°</p>
+            <p class="readout-sub" id="weather-sub">Wind 12 km/h</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-meta">
+        <div class="meta-item"><span>Rendering</span><strong id="res-readout">—</strong></div>
+        <div class="meta-item"><span>Source</span><strong id="src-readout">Native scene · no upscaling</strong></div>
+        <div class="meta-item"><span>4K UHD export</span><strong>3840 × 2160</strong></div>
+        <div class="meta-item"><span>Mode</span><strong id="mode-readout">Auto live weather</strong></div>
+      </div>
+    </div>
+
+    <!-- -------------------------------------------------------- controls -->
+    <aside class="controls">
+      <div class="control-block">
+        <p class="label">Wallpaper mode</p>
+        <div class="segmented" role="group" aria-label="Wallpaper mode">
+          <button type="button" class="seg active" data-mode="auto">Auto live weather</button>
+          <button type="button" class="seg" data-mode="manual">Manual scene</button>
+        </div>
+        <p class="hint" id="mode-hint">The scene follows the real forecast for this location.</p>
+      </div>
+
+      <div class="control-block">
+        <p class="label">Weather scene</p>
+        <div class="mood-grid" id="mood-grid" role="group" aria-label="Weather scene"></div>
+        <p class="hint" id="mood-hint">Locked to live weather. Switch to manual to choose a scene.</p>
+      </div>
+
+      <div class="control-block">
+        <p class="label">Time of day</p>
+        <div class="segmented small" role="group" aria-label="Time of day">
+          <button type="button" class="seg active" data-time="auto">Auto</button>
+          <button type="button" class="seg" data-time="day">Day</button>
+          <button type="button" class="seg" data-time="dusk">Dusk</button>
+          <button type="button" class="seg" data-time="night">Night</button>
+        </div>
+      </div>
+
+      <div class="control-block row">
+        <div>
+          <p class="label">Battery saving</p>
+          <p class="hint" id="battery-hint">30 fps, lighter particles, lower render scale.</p>
+        </div>
+        <button type="button" class="switch" id="battery-toggle" role="switch" aria-checked="false"><span></span></button>
+      </div>
+
+      <div class="control-block row">
+        <div>
+          <p class="label">Portrait preview</p>
+          <p class="hint">Mobile 9:16 wallpaper, rendered at screen resolution.</p>
+        </div>
+        <button type="button" class="switch" id="portrait-toggle" role="switch" aria-checked="false"><span></span></button>
+      </div>
+
+      <button type="button" class="cta" id="set-wallpaper">Set as Android wallpaper</button>
+      <button type="button" class="cta secondary" id="export-4k">Export this scene at 4K UHD</button>
+      <p class="hint tiny" id="cta-note">Opens STORM's built-in preview, then applies to the home screen — or home and lock screen where the device supports it.</p>
+    </aside>
+  </section>
+
+  <!-- ----------------------------------------------------------- collection -->
+  <section id="collection" class="collection">
+    <div class="section-head">
+      <div>
+        <h2>Every location, every province</h2>
+        <p class="section-sub">Nine provinces, 36 South African places — each a full weather-responsive scene.</p>
+      </div>
+      <input type="search" id="search" placeholder="Search a town or province…" aria-label="Search locations" />
+    </div>
+
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- -------------------------------------------------------------- township -->
+  <section class="township">
+    <div class="township-copy">
+      <p class="eyebrow">Township Beauty</p>
+      <h2>Neighbourhoods shown with the warmth they hold</h2>
+      <p>
+        Hillside homes, church steeples, school grounds, street trees, spaza stoops and long
+        golden light — the township collection celebrates the character, colour and community of
+        South African neighbourhoods. Every scene is drawn from the everyday surroundings people
+        are proud of, never from poverty or stereotype.
+      </p>
+      <div class="township-grid" id="township-grid"></div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- licences -->
+  <section class="licence" id="licence">
+    <div class="section-head">
+      <div>
+        <h2>Original artwork · free for everyone</h2>
+        <p class="section-sub">Every asset, its source and its licence — recorded and shipped with the app.</p>
+      </div>
+    </div>
+    <div class="licence-body">
+      <p id="licence-policy" class="licence-policy"></p>
+      <div class="licence-list" id="licence-list"></div>
+      <ul class="licence-notes" id="licence-notes"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p id="attribution"></p>
+  <p class="fine">STORM Live Weather · scenes render at native resolution, up to 4K UHD (3840 × 2160).</p>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

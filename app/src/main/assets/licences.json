@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "updated": "2026-11-29",
+  "policy": "Every visual in STORM is original artwork created for this app. Scenes are drawn procedurally from our own palettes, terrain profiles and weather models at the device's native resolution, so there is no stock photography, no third-party imagery, no watermark and no upscaled material anywhere in the collection. Nothing in STORM is sold: every location, scene and animation is free for every user.",
+  "assets": [
+    {
+      "id": "storm-scene-engine",
+      "name": "STORM procedural South African scenery",
+      "type": "generated-artwork",
+      "source": "Original, authored in this repository (app/src/main/java/com/storm/liveweather/render)",
+      "creator": "STORM Live Weather",
+      "licence": "Proprietary \u2014 owned by STORM, free for every STORM user",
+      "permittedUse": "In-app live wallpapers, in-app previews and STORM promotional material",
+      "redistribution": "Free, unlimited, non-commercial in-app use; no third-party redistribution",
+      "proof": "Procedural renderer in this repository \u2014 no external image files are shipped"
+    },
+    {
+      "id": "open-meteo",
+      "name": "Open-Meteo weather forecasts",
+      "type": "data",
+      "source": "https://open-meteo.com/",
+      "creator": "Open-Meteo (Patrick Zippenfenig)",
+      "licence": "CC BY 4.0 \u2014 free for non-commercial use, attribution required",
+      "permittedUse": "Live weather conditions that drive the wallpaper scenes",
+      "redistribution": "Attribution shown in-app and in the wallpaper settings screen",
+      "proof": "https://open-meteo.com/en/license"
+    }
+  ],
+  "thirdPartyImages": [],
+  "notes": [
+    "No stock photography, no watermarked previews and no upscaled images are used.",
+    "Scenes render at the device's native resolution and up to 4K UHD (3840 x 2160) where the display supports it.",
+    "If commissioned photography or video is added later it must be recorded here with source, creator, licence and permitted use before it ships."
+  ]
+}

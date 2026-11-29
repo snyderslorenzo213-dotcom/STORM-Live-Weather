@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM</string>
+    <string name="wallpaper_name">STORM Live Weather</string>
+    <string name="wallpaper_description">South African scenery that follows the real weather. Free, forever.</string>
+    <string name="attribution">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+</resources>

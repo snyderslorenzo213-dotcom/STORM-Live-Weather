@@ -19,19 +19,79 @@ Our vision is to create a professional weather application with beautiful 4K vis
 - Atmospheric pressure and humidity.
 - Modern, high-resolution weather interface.
 
+---
+
+🖼️ SOUTH AFRICAN 4K LIVE WALLPAPERS
+
+STORM ships a complete live-wallpaper system: 36 South African locations, in all nine
+provinces, that animate on the home screen and follow the real weather.
+
+**What it does**
+
+- **Set as wallpaper** — the app opens Android's own live-wallpaper preview first; nothing is
+  applied until the user confirms. Home screen, plus home-and-lock where the device supports it.
+  Where a device cannot run a live wallpaper on the lock screen, STORM offers a still frame of
+  the same scene for the lock screen instead.
+- **Live or manual** — *Auto live weather* drives the scene from the actual forecast for the
+  chosen town (rain when it rains, storm clouds and lightning when there is a thunderstorm,
+  clear mountain light when it is clear). *Manual* lets the user pin any scene and any time of
+  day. A scene is only ever labelled "live" when it is showing real, current conditions.
+- **Battery saving** — 30 fps instead of 60, lighter particles and a lower render scale. The
+  wallpaper stops rendering entirely when it is not visible.
+- **Portrait by nature** — every scene is drawn for the screen it runs on, so it fills a phone
+  in portrait and a 4K display at 3840 × 2160 without cropping or upscaling.
+
+**The locations**
+
+Eastern Cape: Jeffreys Bay, Gqeberha, Humansdorp, St Francis Bay, Cape St Francis, East London,
+Mthatha, Port Alfred · Western Cape: Cape Town, Stellenbosch, George, Knysna, Mossel Bay,
+Hermanus · Gauteng: Johannesburg, Soweto, Alexandra, Pretoria, Tembisa, Katlehong,
+Eldorado Park · KwaZulu-Natal: Durban, Umlazi, KwaMashu, Richards Bay · Free State:
+Bloemfontein, Welkom · Northern Cape: Kimberley, Upington · Limpopo: Polokwane, Seshego ·
+Mpumalanga: Mbombela, Nelspruit, Emalahleni · North West: Rustenburg, Mahikeng.
+
+**Township Beauty** is its own collection: hillside homes, church steeples, school grounds,
+street trees, spaza stoops and long golden light — the character, colour and community of
+South African neighbourhoods, never poverty or stereotype.
+
+**How the visuals work**
+
+Scenes are original artwork drawn by a procedural renderer
+(`app/src/main/java/com/storm/liveweather/render/SceneRenderer.kt`): palette-driven skies,
+terrain profiles, water, structures and weather effects, baked into layers once and animated
+cheaply per frame. Because the scene is generated rather than photographed, it renders at the
+display's true resolution — no stock imagery, no watermarks, no upscaled "4K" labels.
+
+`preview-web/` is the Wallpaper Studio: the same scene engine running in a browser, wired to
+the same `assets/locations.json` catalogue and the same live weather, so every scene can be
+reviewed and exported at 3840 × 2160 before it ever reaches a phone.
+
+**Free, and staying free**
+
+No subscriptions, no premium locations, no locked scenes, no paid downloads, no in-app
+purchases. Weather comes from [Open-Meteo](https://open-meteo.com/), which needs no API key
+and is free for non-commercial use; responses are cached for 15 minutes and the wallpaper
+refreshes at most every 30 minutes, so STORM stays inside the free tier instead of running up
+a bill. Every asset, its source, creator, licence and permitted use is recorded in
+`app/src/main/assets/licences.json` and shown in the app's licensing section.
+
 🎯 Our Vision
 
 To build a reliable, visually impressive and intelligent weather platform that makes advanced weather information accessible to everyone.
 
 📱 Development Platform
 
-STORM is being developed with Android devices in mind, with a long-term goal of delivering a polished mobile weather experience.
+STORM is built for Android (Kotlin, Jetpack Compose, minSdk 24) with a long-term goal of
+delivering a polished mobile weather experience.
 
-🚀 Project Status
+🚀 Building
 
-Currently in development.
+```
+gradle assembleDebug          # needs JDK 17 and Android SDK 35
+```
 
-More features and capabilities will be introduced as development progresses.
+CI (`.github/workflows/android.yml`) builds the debug APK on every push to `main` and uploads
+`STORM-Live-Weather-APK`.
 
 ---
 
