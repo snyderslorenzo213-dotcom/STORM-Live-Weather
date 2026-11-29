@@ -1,6 +1,7 @@
 package com.storm.liveweather.render
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -80,6 +81,7 @@ class SceneRenderer {
         val battery: Boolean,
         val vignette: Shader?,
         val sunColumnShader: Shader?,
+        val grain: Shader?,
         val lightningSeed: Long,
     )
 
@@ -100,6 +102,9 @@ class SceneRenderer {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val path = Path()
+
+    /** Horizon colour of the current scene; distant ridges fade toward it for aerial depth. */
+    private var ridgeHaze: Int = 0xFF9FB6CC.toInt()
 
     // ------------------------------------------------------------------ build
 
@@ -175,6 +180,8 @@ class SceneRenderer {
             )
         } else null
 
+        val grain = BitmapShader(buildGrain(rnd), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+
         return Built(
             width = w.toInt(),
             height = h.toInt(),
@@ -197,6 +204,7 @@ class SceneRenderer {
             battery = battery,
             vignette = vignette,
             sunColumnShader = sunColumnShader,
+            grain = grain,
             lightningSeed = rnd.nextLong(),
         )
     }
@@ -322,6 +330,7 @@ class SceneRenderer {
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
+        ridgeHaze = skyStops[2]
         val ridgeBase = horizon + 2f
         val farFill = mix(pal.far[0], skyStops[2], if (mood.dark > 0.2f) 0.3f else 0.16f)
         val farFill2 = mix(pal.far[min(1, pal.far.size - 1)], skyStops[2], 0.2f)
@@ -449,44 +458,57 @@ class SceneRenderer {
         rnd: Random,
         battery: Boolean,
     ): Bitmap {
-        val scale = 0.6f
-        val cw = (w * 2f * scale).toInt().coerceAtLeast(2)
-        val ch = (h * scale).toInt().coerceAtLeast(2)
+        // Baked at full resolution (2x width for a seamless drift loop): no upscaling.
+        // Only the top of the sky carries cloud, so the layer is 55% tall — same pixels
+        // where it matters, without a full-height bitmap eating the wallpaper's memory.
+        val cw = (w * 2f).toInt().coerceAtLeast(2)
+        val ch = (h * 0.55f).toInt().coerceAtLeast(2)
         val bmp = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         if (mood.cover > 0.05f) {
-            val count = ((if (battery) 5 else 9) * (0.4f + mood.cover)).toInt()
+            val count = ((if (battery) 6 else 11) * (0.4f + mood.cover)).toInt()
+            // Sunlit crowns over shaded bases: what makes a cloud read as volume, not a blob.
+            val lit = if (night) mix(0xFF46536E.toInt(), skyStops[2], 0.3f)
+            else mix(skyStops[2], 0xFFFFFFFF.toInt(), 0.78f - mood.dark * 0.5f)
+            val shaded = if (night) 0xFF151C2A.toInt()
+            else mix(skyStops[1], 0xFF202A38.toInt(), 0.35f + mood.dark * 0.45f)
+            val a = 0.1f + mood.cover * 0.32f
             for (i in 0 until count) {
-                val bandY = ch * (0.04f + rnd.nextFloat() * (if (night) 0.3f else 0.42f))
+                val bandY = h * (0.04f + rnd.nextFloat() * (if (night) 0.3f else 0.42f))
                 val cx = rnd.nextFloat() * cw
-                val s = (0.5f + rnd.nextFloat() * 1.1f) * (cw / 1400f)
-                val puffs = 5 + rnd.nextInt(6)
-                val tint = if (night) mix(0xFF2A3448.toInt(), skyStops[2], 0.2f)
-                else mix(skyStops[2], 0xFFFFFFFF.toInt(), 0.55f - mood.dark * 0.5f)
-                val a = 0.1f + mood.cover * 0.3f
+                val s = (0.5f + rnd.nextFloat() * 1.1f) * (w / 1400f)
+                val puffs = 7 + rnd.nextInt(7)
                 for (k in 0 until puffs) {
                     val px = cx + (k - puffs / 2f) * 90f * s * (0.7f + rnd.nextFloat() * 0.5f)
                     val py = bandY + (rnd.nextFloat() - 0.5f) * 46f * s
                     val pr = (60f + rnd.nextFloat() * 90f) * s
                     p.shader = RadialGradient(
-                        px, py, max(1f, pr),
-                        intArrayOf(alpha(tint, a), alpha(tint, a * 0.55f), alpha(tint, 0f)),
-                        floatArrayOf(0f, 0.55f, 1f),
+                        px, py + pr * 0.2f, max(1f, pr),
+                        intArrayOf(alpha(shaded, a * 0.6f), alpha(shaded, a * 0.3f), alpha(shaded, 0f)),
+                        floatArrayOf(0f, 0.6f, 1f),
                         Shader.TileMode.CLAMP,
                     )
-                    c.drawRect(px - pr, py - pr, px + pr, py + pr, p)
+                    c.drawRect(px - pr, py - pr, px + pr, py + pr * 2f, p)
+                    val lr = pr * 0.85f
+                    p.shader = RadialGradient(
+                        px, py - pr * 0.22f, max(1f, lr),
+                        intArrayOf(alpha(lit, a * 0.85f), alpha(lit, a * 0.4f), alpha(lit, 0f)),
+                        floatArrayOf(0f, 0.6f, 1f),
+                        Shader.TileMode.CLAMP,
+                    )
+                    c.drawRect(px - lr, py - lr - pr * 0.22f, px + lr, py + lr, p)
                 }
             }
             p.shader = null
             if (mood.dark > 0.25f) {
                 p.shader = LinearGradient(
-                    0f, 0f, 0f, ch * 0.3f,
+                    0f, 0f, 0f, h * 0.3f,
                     intArrayOf(alpha(0xFF161D2A.toInt(), 0.35f * mood.dark), alpha(0xFF161D2A.toInt(), 0f)),
                     floatArrayOf(0f, 1f),
                     Shader.TileMode.CLAMP,
                 )
-                c.drawRect(0f, 0f, cw.toFloat(), ch * 0.3f, p)
+                c.drawRect(0f, 0f, cw.toFloat(), h * 0.3f, p)
                 p.shader = null
             }
         }
@@ -795,9 +817,10 @@ class SceneRenderer {
 
         val drift = (t * b.cloudSpeed * w) % w
         val dst = RectF()
-        dst.set(-drift, 0f, -drift + 2f * w, h)
+        val cloudH = h * 0.55f
+        dst.set(-drift, 0f, -drift + 2f * w, cloudH)
         canvas.drawBitmap(b.clouds, null, dst, bitmapPaint)
-        dst.set(w - drift, 0f, 2f * w - drift, h)
+        dst.set(w - drift, 0f, 2f * w - drift, cloudH)
         canvas.drawBitmap(b.clouds, null, dst, bitmapPaint)
 
         canvas.drawBitmap(b.land, 0f, 0f, null)
@@ -820,6 +843,15 @@ class SceneRenderer {
         if (m.id == "fog") drawFog(canvas, b, t, w, h)
 
         drawLightning(canvas, b, t, fx, dt, w, h)
+
+        // Fine grain: breaks up gradient banding the way film does, and gives the flat
+        // vector layers a photographic texture.
+        if (b.grain != null) {
+            paint.style = Paint.Style.FILL
+            paint.shader = b.grain
+            canvas.drawRect(0f, 0f, w, h, paint)
+            paint.shader = null
+        }
 
         if (b.vignette != null) {
             paint.shader = b.vignette
@@ -1057,13 +1089,28 @@ class SceneRenderer {
 
     // ----------------------------------------------------------------- utils
 
+    /** Tileable ±noise, drawn once per frame at very low alpha. */
+    private fun buildGrain(rnd: Random): Bitmap {
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val px = IntArray(size * size)
+        for (i in px.indices) {
+            val a = rnd.nextInt(22) shl 24
+            px[i] = a or (if (rnd.nextBoolean()) 0x00FFFFFF else 0x00000000)
+        }
+        bmp.setPixels(px, 0, size, 0, 0, size, size)
+        return bmp
+    }
+
     private fun ridgePath(rnd: Random, w: Float, base: Float, amp: Float, points: Int, sharp: Boolean): Path {
         val f = FloatArray(4) { 0.6f + rnd.nextFloat() * 1.8f }
         val ph = FloatArray(4) { rnd.nextFloat() * PI.toFloat() * 2f }
         val a = floatArrayOf(1f, 0.55f, 0.28f, 0.14f)
         val p = Path()
-        for (i in 0..points) {
-            val x = i.toFloat() / points
+        // 4x the sample density: silhouettes curve instead of showing polygon corners.
+        val steps = points * 4
+        for (i in 0..steps) {
+            val x = i.toFloat() / steps
             var v = 0f
             for (k in 0..3) v += a[k] * sin(x * f[k] * PI.toFloat() * 2f + ph[k])
             v = if (sharp) abs(v) else v * 0.6f + 0.4f
@@ -1081,7 +1128,19 @@ class SceneRenderer {
         paint.style = Paint.Style.FILL
         paint.shader = null
         paint.color = color
+        val bounds = RectF()
+        p.computeBounds(bounds, true)
+        if (bounds.height() > 2f) {
+            // Crest catches the sky, base settles into shadow: aerial perspective instead of a flat cut-out.
+            paint.shader = LinearGradient(
+                0f, bounds.top, 0f, bottom,
+                intArrayOf(mix(color, ridgeHaze, 0.22f), color, mix(color, 0xFF05080D.toInt(), 0.16f)),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
         c.drawPath(p, paint)
+        paint.shader = null
     }
 
     private fun mountainRange(

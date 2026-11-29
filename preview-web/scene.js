@@ -50,8 +50,8 @@ function rgb(hex) {
   const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-export function rgba(hex, a) {
-  const [r, g, b] = rgb(hex);
+export function rgba(color, a) {
+  const [r, g, b] = color.startsWith("rgb") ? color.slice(4, -1).split(",").map(Number) : rgb(color);
   return `rgba(${r},${g},${b},${a})`;
 }
 export function mix(a, b, t) {
@@ -90,6 +90,22 @@ function makeCanvas(w, h) {
   return c;
 }
 
+/** Tileable ±noise: breaks up gradient banding the way film grain does. */
+function makeGrain(rand) {
+  const size = 256;
+  const c = makeCanvas(size, size);
+  const g = c.getContext("2d");
+  const img = g.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const a = Math.floor(rand() * 22);
+    const light = rand() > 0.5;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = light ? 255 : 0;
+    img.data[i + 3] = a;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
 /* ---------------------------------------------------------------- geometry */
 
 const WATER_KINDS = ["ocean", "lagoon", "canals", "river"];
@@ -100,8 +116,10 @@ function ridge(rand, baseY, amp, points, sharp) {
   const p = [0, 1, 2, 3].map(() => rand() * Math.PI * 2);
   const a = [1, 0.55, 0.28, 0.14];
   const out = [];
-  for (let i = 0; i <= points; i++) {
-    const x = i / points;
+  // 4x the sample density: silhouettes curve instead of showing polygon corners.
+  const steps = points * 4;
+  for (let i = 0; i <= steps; i++) {
+    const x = i / steps;
     let v = 0;
     for (let k = 0; k < 4; k++) v += a[k] * Math.sin(x * f[k] * Math.PI * 2 + p[k]);
     v = sharp ? Math.abs(v) : v * 0.6 + 0.4;
@@ -109,6 +127,8 @@ function ridge(rand, baseY, amp, points, sharp) {
   }
   return out;
 }
+
+let ridgeHaze = "#9fb6cc";
 
 function fillRidge(ctx, pts, w, bottom, fill) {
   ctx.beginPath();
@@ -118,6 +138,19 @@ function fillRidge(ctx, pts, w, bottom, fill) {
   ctx.closePath();
   ctx.fillStyle = fill;
   ctx.fill();
+  // Crest catches the sky, base settles into shadow: aerial perspective, not a flat cut-out.
+  const top = Math.min(...pts.map((p) => p.y));
+  if (bottom - top > 2) {
+    ctx.save();
+    ctx.clip();
+    const g = ctx.createLinearGradient(0, top, 0, bottom);
+    g.addColorStop(0, rgba(ridgeHaze, 0.22));
+    g.addColorStop(0.55, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(5,8,13,0.16)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, top, w, bottom - top);
+    ctx.restore();
+  }
 }
 
 function mountainRange(ctx, rand, w, baseY, height, bottom, fill, peaks) {
@@ -242,6 +275,7 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
   const far = pal.far;
   const mid = pal.mid;
   const near = pal.near;
+  ridgeHaze = skyStops[2];
 
   // far ridge line across the horizon
   const terrainKind = scene.terrain || "hills";
@@ -354,28 +388,38 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
   drawStructures(t, geo, scene, pal, rand, night, batterySaver);
 
   /* ---------------------------------------------------------- cloud layer */
-  const clouds = makeCanvas(w * 2, h);
+  // only the top of the sky carries cloud: 55% tall keeps the same pixels, less memory
+  const clouds = makeCanvas(w * 2, h * 0.55);
   const c = clouds.getContext("2d");
   const cover = m.cover;
   if (cover > 0.05) {
-    const count = Math.round((batterySaver ? 5 : 9) * (0.4 + cover));
+    const count = Math.round((batterySaver ? 6 : 11) * (0.4 + cover));
+    // Sunlit crowns over shaded bases: what makes a cloud read as volume, not a blob.
+    const lit = night ? mix("#46536e", skyStops[2], 0.3) : mix(skyStops[2], "#ffffff", 0.78 - m.dark * 0.5);
+    const shaded = night ? "#151c2a" : mix(skyStops[1], "#202a38", 0.35 + m.dark * 0.45);
+    const alpha = 0.1 + cover * 0.32;
     for (let i = 0; i < count; i++) {
       const bandY = h * (0.04 + rand() * (night ? 0.3 : 0.42));
       const cx2 = rand() * w * 2;
       const scale = (0.5 + rand() * 1.1) * (w / 1400);
-      const puffs = 5 + Math.floor(rand() * 6);
-      const tint = night ? mix("#2a3448", skyStops[2], 0.2) : mix(skyStops[2], "#ffffff", 0.55 - m.dark * 0.5);
-      const alpha = 0.1 + cover * 0.3;
+      const puffs = 7 + Math.floor(rand() * 7);
       for (let p = 0; p < puffs; p++) {
         const px = cx2 + (p - puffs / 2) * 90 * scale * (0.7 + rand() * 0.5);
         const py = bandY + (rand() - 0.5) * 46 * scale;
         const pr = (60 + rand() * 90) * scale;
-        const grd = c.createRadialGradient(px, py, 0, px, py, pr);
-        grd.addColorStop(0, rgba(tint, alpha));
-        grd.addColorStop(0.55, rgba(tint, alpha * 0.55));
-        grd.addColorStop(1, rgba(tint, 0));
-        c.fillStyle = grd;
+        const base = c.createRadialGradient(px, py + pr * 0.2, 0, px, py + pr * 0.2, pr);
+        base.addColorStop(0, rgba(shaded, alpha * 0.6));
+        base.addColorStop(0.6, rgba(shaded, alpha * 0.3));
+        base.addColorStop(1, rgba(shaded, 0));
+        c.fillStyle = base;
         c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+        const lr = pr * 0.85;
+        const crown = c.createRadialGradient(px, py - pr * 0.22, 0, px, py - pr * 0.22, lr);
+        crown.addColorStop(0, rgba(lit, alpha * 0.85));
+        crown.addColorStop(0.6, rgba(lit, alpha * 0.4));
+        crown.addColorStop(1, rgba(lit, 0));
+        c.fillStyle = crown;
+        c.fillRect(px - lr, py - lr - pr * 0.22, lr * 2, lr * 2);
       }
     }
     if (m.dark > 0.25) {
@@ -409,8 +453,11 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
     for (let i = 0; i < n; i++) spray.push({ x: rand(), y: 0.62 + rand() * 0.2, r: 1 + rand() * 2.5, s: 0.2 + rand() * 0.6 });
   }
 
+  const grain = makeGrain(rand);
+
   return {
     id: `${location.id}:${mood}:${time}`,
+    grain,
     location,
     geo,
     pal,
@@ -810,6 +857,15 @@ export function drawFrame(ctx, scene, t) {
       ctx.shadowBlur = 0;
     }
     L.flash = Math.max(0, L.flash - 0.06);
+  }
+
+  // fine grain: photographic texture, and no banding in the dark gradients
+  if (scene.grain) {
+    scene.grainPattern = scene.grainPattern || ctx.createPattern(scene.grain, "repeat");
+    if (scene.grainPattern) {
+      ctx.fillStyle = scene.grainPattern;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   // vignette for cinematic depth
