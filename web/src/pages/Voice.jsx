@@ -1,0 +1,298 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { api } from '../api';
+import { useApp } from '../state/AppContext';
+import { useVoice } from '../hooks/useVoice';
+import Avatar from '../components/Avatar';
+import { Field, Toggle } from '../components/UI';
+import { AlertIcon, MicIcon, PlayIcon, StopIcon, VolumeIcon, WaveIcon } from '../components/Icons';
+
+const ACCENTS = [
+  { label: 'British', lang: 'en-GB' },
+  { label: 'American', lang: 'en-US' },
+  { label: 'South African', lang: 'en-ZA' },
+  { label: 'Australian', lang: 'en-AU' },
+  { label: 'Afrikaans', lang: 'af-ZA' },
+];
+
+export default function Voice() {
+  const { prefs, updatePrefs, toast } = useApp();
+  const [engines, setEngines] = useState(null);
+  const [integrations, setIntegrations] = useState({});
+  const [testText, setTestText] = useState('Hello, I am EVA. I can hear you and speak with you.');
+  const [transcript, setTranscript] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [whisperText, setWhisperText] = useState('');
+  const [forms, setForms] = useState({ whisper: { baseUrl: '', apiKey: '', model: '' }, piper: { baseUrl: '' } });
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+
+  const voice = useVoice({ settings: prefs?.voice, onFinal: (text) => setTranscript((prev) => `${prev} ${text}`.trim()) });
+
+  useEffect(() => {
+    api.get('/voice/engines').then(setEngines).catch(() => {});
+    api
+      .get('/providers/integrations')
+      .then((d) => {
+        const map = Object.fromEntries(d.integrations.map((i) => [i.kind, i]));
+        setIntegrations(map);
+        setForms((prev) => ({
+          whisper: { ...prev.whisper, baseUrl: map.whisper?.baseUrl || '' },
+          piper: { ...prev.piper, baseUrl: map.piper?.baseUrl || '' },
+        }));
+      })
+      .catch(() => {});
+  }, []);
+
+  const setVoice = async (patch) => {
+    try {
+      await updatePrefs({ voice: patch });
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  const langPrefix = (prefs?.voice?.lang || 'en-GB').slice(0, 2);
+  const voices = voice.voices
+    .filter((v) => v.lang.toLowerCase().startsWith(langPrefix))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const saveIntegration = async (kind) => {
+    try {
+      const payload = kind === 'whisper' ? forms.whisper : forms.piper;
+      await api.put(`/providers/integrations/${kind}`, payload);
+      const d = await api.get('/providers/integrations');
+      setIntegrations(Object.fromEntries(d.integrations.map((i) => [i.kind, i])));
+      toast(`${kind === 'whisper' ? 'Whisper' : 'Piper'} settings saved.`, 'ok');
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunksRef.current.push(e.data);
+      };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        try {
+          const text = await voice.transcribeBlob(blob);
+          setWhisperText(text || '(no speech detected)');
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+      rec.start();
+      recorderRef.current = rec;
+      setRecording(true);
+      setTimeout(() => {
+        if (recorderRef.current) {
+          recorderRef.current.stop();
+          recorderRef.current = null;
+          setRecording(false);
+        }
+      }, 6000);
+    } catch {
+      toast('Microphone permission was not granted.', 'error');
+    }
+  };
+
+  const testPiper = async () => {
+    try {
+      await voice.speakServer(testText);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  const muted = prefs?.voice?.muted;
+
+  return (
+    <div className="page stack">
+      <div>
+        <h2 className="h2">Voice</h2>
+        <p className="muted small">
+          Choose how EVA sounds and how she hears you. The browser engine works immediately; Whisper and Piper servers are optional.
+        </p>
+      </div>
+
+      <div className="grid grid-2">
+        <div className="panel panel-pad">
+          <div className="panel-head">
+            <h3>Preview</h3>
+            <div className="spacer" />
+            <span className={`pill ${voice.speaking ? 'info' : 'plain'}`}>
+              <span className="dot" /> {voice.speaking ? 'Speaking' : voice.listening ? 'Listening' : 'Idle'}
+            </span>
+          </div>
+          <div style={{ display: 'grid', placeItems: 'center', padding: '6px 0 14px' }}>
+            <Avatar
+              state={voice.listening ? 'listening' : voice.speaking ? 'speaking' : 'idle'}
+              size={200}
+              appearance={prefs?.avatar}
+              speakingLevel={voice.speaking ? 0.75 : voice.listening ? voice.micLevel : 0}
+            />
+          </div>
+          <textarea className="textarea" value={testText} onChange={(e) => setTestText(e.target.value)} rows={2} />
+          <div className="row" style={{ marginTop: 10 }}>
+            <button type="button" className="btn btn-primary" onClick={() => voice.speak(testText)} disabled={muted}>
+              <PlayIcon size={14} /> Speak with browser voice
+            </button>
+            <button type="button" className="btn" onClick={voice.cancel} disabled={!voice.speaking}>Stop</button>
+            <button type="button" className="btn" onClick={testPiper} disabled={!integrations.piper?.configured} title={integrations.piper?.configured ? 'Use the Piper server' : 'Configure Piper below'}>
+              <WaveIcon size={14} /> Test Piper
+            </button>
+          </div>
+          {!voice.supported.tts ? <div className="notice warn" style={{ marginTop: 10 }}>This browser has no speech synthesis. Try Chrome or Edge.</div> : null}
+        </div>
+
+        <div className="panel panel-pad">
+          <div className="panel-head">
+            <h3>Voice & accent</h3>
+          </div>
+          <div className="stack">
+            <Field label="Accent" hint="Changes the speech-recognition language and the preferred voice.">
+              <select
+                className="select"
+                value={prefs?.voice?.lang || 'en-GB'}
+                onChange={(e) => {
+                  const accent = ACCENTS.find((a) => a.lang === e.target.value);
+                  setVoice({ lang: e.target.value, accent: accent?.label || 'Custom', voiceName: '' });
+                }}
+              >
+                {ACCENTS.map((a) => (
+                  <option key={a.lang} value={a.lang}>{a.label}</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Voice" hint={voices.length ? `${voices.length} voices available for this language.` : 'The browser did not report voices for this language yet.'}>
+              <select className="select" value={prefs?.voice?.voiceName || ''} onChange={(e) => setVoice({ voiceName: e.target.value })}>
+                <option value="">Automatic (prefer a natural female voice)</option>
+                {voices.map((v) => (
+                  <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label={`Speed · ${Number(prefs?.voice?.rate || 1).toFixed(2)}×`}>
+              <input type="range" className="slider" min="0.5" max="2" step="0.05" value={prefs?.voice?.rate || 1} onChange={(e) => setVoice({ rate: Number(e.target.value) })} />
+            </Field>
+            <Field label={`Pitch · ${Number(prefs?.voice?.pitch || 1).toFixed(2)}`}>
+              <input type="range" className="slider" min="0.5" max="2" step="0.05" value={prefs?.voice?.pitch || 1} onChange={(e) => setVoice({ pitch: Number(e.target.value) })} />
+            </Field>
+            <Field label={`Speaker volume · ${Math.round((prefs?.voice?.volume ?? 1) * 100)}%`}>
+              <div className="row">
+                <VolumeIcon size={16} style={{ color: 'var(--muted)' }} />
+                <input type="range" className="slider" min="0" max="1" step="0.05" value={prefs?.voice?.volume ?? 1} onChange={(e) => setVoice({ volume: Number(e.target.value) })} />
+              </div>
+            </Field>
+            <div className="divider" />
+            <Toggle checked={!muted} onChange={(v) => { setVoice({ muted: !v }); if (!v) voice.cancel(); }} label="Spoken replies" hint="When off, EVA stays silent but still writes." />
+            <Toggle checked={prefs?.voice?.pushToTalk} onChange={(v) => setVoice({ pushToTalk: v })} label="Push to talk" hint="Tap the microphone to start and stop. Nothing is recorded without your tap." />
+            <Toggle checked={prefs?.voice?.handsFree} onChange={(v) => { setVoice({ handsFree: v }); if (v) voice.startListening(); else voice.stopListening(); }} label="Hands-free listening" hint="Keeps the microphone open for conversation. Android will show its microphone indicator." />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-2">
+        <div className="panel panel-pad">
+          <div className="panel-head">
+            <h3>Speech recognition</h3>
+            <div className="spacer" />
+            <span className={`pill ${voice.supported.stt ? 'ok' : 'bad'}`}>{voice.supported.stt ? 'Browser ready' : 'Unsupported browser'}</span>
+          </div>
+          <p className="small muted" style={{ marginBottom: 10 }}>
+            Uses the browser speech engine. EVA never listens until you press start.
+          </p>
+          <div className="row">
+            <button type="button" className={`mic-btn ${voice.listening ? 'live' : ''}`} onClick={voice.toggleListening} aria-label="Microphone">
+              <MicIcon />
+            </button>
+            <button type="button" className="btn" onClick={() => voice.startListening()} disabled={voice.listening}>Start listening</button>
+            <button type="button" className="btn" onClick={() => { voice.stopListening(); }} disabled={!voice.listening}>Stop</button>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <span className="meter" style={{ flex: 1 }}>
+              <span style={{ width: `${Math.round(voice.micLevel * 100)}%` }} />
+            </span>
+            <span className="tiny muted">input level</span>
+          </div>
+          <div className="field" style={{ marginTop: 12 }}>
+            <label>Transcript</label>
+            <textarea className="textarea" rows={3} value={transcript} onChange={(e) => setTranscript(e.target.value)} placeholder="What EVA heard will appear here." />
+          </div>
+          {voice.error ? <div className="notice warn" style={{ marginTop: 10 }}>{voice.error}</div> : null}
+        </div>
+
+        <div className="panel panel-pad">
+          <div className="panel-head">
+            <h3>Whisper-compatible recognition</h3>
+            <div className="spacer" />
+            <span className={`pill ${integrations.whisper?.configured ? 'ok' : 'plain'}`}>
+              {integrations.whisper?.configured ? 'Configured' : 'Optional'}
+            </span>
+          </div>
+          <p className="small muted" style={{ marginBottom: 10 }}>
+            Point EVA at any OpenAI-compatible <code>/v1/audio/transcriptions</code> server (faster-whisper, whisper.cpp HTTP, or a hosted endpoint).
+          </p>
+          <div className="stack-sm">
+            <Field label="Server base URL" hint="Example: http://192.168.1.20:9000/v1">
+              <input className="input" value={forms.whisper.baseUrl} onChange={(e) => setForms({ ...forms, whisper: { ...forms.whisper, baseUrl: e.target.value } })} placeholder="http://host:9000/v1" />
+            </Field>
+            <Field label="API key" hint={integrations.whisper?.preview ? `Saved key ${integrations.whisper.preview}` : 'Only needed if your server requires one.'}>
+              <input className="input" type="password" value={forms.whisper.apiKey} onChange={(e) => setForms({ ...forms, whisper: { ...forms.whisper, apiKey: e.target.value } })} placeholder="Optional" autoComplete="off" />
+            </Field>
+            <Field label="Model">
+              <input className="input" value={forms.whisper.model} onChange={(e) => setForms({ ...forms, whisper: { ...forms.whisper, model: e.target.value } })} placeholder="whisper-1" />
+            </Field>
+            <div className="row">
+              <button type="button" className="btn" onClick={() => saveIntegration('whisper')}>Save server</button>
+              <button type="button" className="btn" onClick={recording ? undefined : startRecording} disabled={!integrations.whisper?.configured || recording}>
+                {recording ? 'Recording…' : 'Record 6s & transcribe'}
+              </button>
+            </div>
+            {whisperText ? <div className="notice ok small">{whisperText}</div> : null}
+            {!integrations.whisper?.configured ? (
+              <div className="notice">
+                <AlertIcon size={16} /> No Whisper server configured — the browser engine above is used for chat.
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="panel panel-pad">
+        <div className="panel-head">
+          <h3>Piper-compatible speech generation</h3>
+          <div className="spacer" />
+          <span className={`pill ${integrations.piper?.configured ? 'ok' : 'plain'}`}>{integrations.piper?.configured ? 'Configured' : 'Optional'}</span>
+        </div>
+        <p className="small muted" style={{ marginBottom: 10 }}>
+          Add a Piper HTTP server that accepts <code>{'{ "text": "...", "voice": "..." }'}</code> and returns audio. EVA uses it instead of the browser voice when configured.
+        </p>
+        <div className="row" style={{ alignItems: 'flex-end' }}>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}>
+            <label>Piper server URL</label>
+            <input className="input" value={forms.piper.baseUrl} onChange={(e) => setForms({ ...forms, piper: { ...forms.piper, baseUrl: e.target.value } })} placeholder="http://host:5000/tts" />
+          </div>
+          <button type="button" className="btn" onClick={() => saveIntegration('piper')}>Save server</button>
+          <button type="button" className="btn" onClick={testPiper} disabled={!integrations.piper?.configured}>
+            <PlayIcon size={14} /> Test
+          </button>
+        </div>
+        <div className="notice" style={{ marginTop: 12 }}>
+          <StopIcon size={16} />
+          <span>
+            Engine status: browser speech {voice.supported.tts ? 'available' : 'unavailable'} · Whisper {integrations.whisper?.configured ? 'configured' : 'not configured'} · Piper{' '}
+            {integrations.piper?.configured ? 'configured' : 'not configured'}. {engines?.note || ''}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
