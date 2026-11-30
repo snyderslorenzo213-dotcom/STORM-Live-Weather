@@ -155,6 +155,7 @@ export default function ProvidersPanel() {
                     <div className="row">
                       <strong>{p.label}</strong>
                       <span className="badge">{p.kind}</span>
+                      {p.managed ? <span className="badge">environment</span> : null}
                       {p.lastStatus?.ok ? <span className="pill ok" style={{ fontSize: 10 }}><span className="dot" />Reachable</span> : null}
                       {p.lastStatus && !p.lastStatus.ok ? <span className="pill bad" style={{ fontSize: 10 }}>Unreachable</span> : null}
                     </div>
@@ -162,6 +163,9 @@ export default function ProvidersPanel() {
                     <div className="tiny muted" style={{ marginTop: 2 }}>
                       <KeyIcon size={11} /> {p.hasKey ? p.apiKeyMasked : p.kind === 'ollama' ? 'no key needed' : 'no key'} · {p.models.length} models
                     </div>
+                    {p.managed ? (
+                      <div className="tiny muted" style={{ marginTop: 2 }}>Configured by the environment. Test it, or pick its default model here.</div>
+                    ) : null}
                     {p.lastStatus?.error ? <div className="tiny" style={{ color: 'var(--danger)', marginTop: 4 }}>{p.lastStatus.error}</div> : null}
                   </div>
                 </div>
@@ -169,7 +173,9 @@ export default function ProvidersPanel() {
                   <button type="button" className="btn btn-sm" onClick={() => test(p)} disabled={testing === p.id}>
                     <RefreshIcon size={12} /> {testing === p.id ? 'Testing…' : 'Test'}
                   </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(p)}><TrashIcon size={12} /></button>
+                  {p.managed ? null : (
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(p)}><TrashIcon size={12} /></button>
+                  )}
                 </div>
               </div>
               {p.models.length ? (

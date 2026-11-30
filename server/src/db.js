@@ -12,6 +12,10 @@ export const pool = new Pool({
   idleTimeoutMillis: 30_000,
 });
 
+// A dropped idle connection (database restart, network blip) must not take the
+// API process down; pg reports it here instead of throwing.
+pool.on('error', (err) => console.error('[db] idle client error:', err.message));
+
 export async function q(sql, params = []) {
   return pool.query(sql, params);
 }

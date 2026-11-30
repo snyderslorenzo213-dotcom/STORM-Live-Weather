@@ -3,7 +3,7 @@ import { many, one, q } from '../db.js';
 import { decryptJson, encrypt, encryptJson, maskSecret, uid } from '../crypto.js';
 import { asyncRoute, badRequest, notFound } from '../errors.js';
 import { requireUser } from '../auth.js';
-import { TASKS, TASK_LABELS, getProvider, listProviders } from '../ai/router.js';
+import { TASKS, TASK_LABELS, getProvider, isManagedProvider, listProviders } from '../ai/router.js';
 import { probeOpenAI } from '../ai/openai.js';
 import { probeAnthropic } from '../ai/anthropic.js';
 import { probeOllama } from '../ai/ollama.js';
@@ -31,6 +31,7 @@ export function publicProvider(row) {
     defaultModel: row.default_model,
     lastStatus: row.last_status,
     createdAt: row.created_at,
+    managed: isManagedProvider(row),
   };
 }
 
@@ -95,6 +96,18 @@ router.patch(
   asyncRoute(async (req, res) => {
     const existing = await getProvider(req.user.id, req.params.id);
     if (!existing) throw notFound('Provider not found.');
+    if (isManagedProvider(existing)) {
+      const { defaultModel } = req.body || {};
+      if (defaultModel !== undefined) {
+        await q('update providers set default_model = $1 where id = $2 and user_id = $3', [
+          String(defaultModel).slice(0, 120),
+          existing.id,
+          req.user.id,
+        ]);
+      }
+      const provider = await getProvider(req.user.id, existing.id);
+      return res.json({ provider: publicProvider(provider) });
+    }
     const { label, baseUrl, apiKey, models, defaultModel, clearKey } = req.body || {};
     const url = baseUrl ? assertUrl(baseUrl) : existing.base_url;
     const keyEnc = clearKey ? null : apiKey ? encrypt(String(apiKey)) : existing.api_key_enc;
@@ -121,6 +134,10 @@ router.delete(
   '/:id',
   requireUser,
   asyncRoute(async (req, res) => {
+    const existing = await getProvider(req.user.id, req.params.id);
+    if (isManagedProvider(existing)) {
+      throw badRequest('This provider is configured by the environment. Remove OPENAI_API_KEY from the app secrets to disable it.');
+    }
     await q('delete from providers where id = $1 and user_id = $2', [req.params.id, req.user.id]);
     await q('delete from model_routes where provider_id = $1 and user_id = $2', [req.params.id, req.user.id]);
     res.json({ ok: true });
