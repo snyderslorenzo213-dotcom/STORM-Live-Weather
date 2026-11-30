@@ -1,5 +1,5 @@
-import { many, one, q } from '../db.js';
-import { decrypt, encrypt } from '../crypto.js';
+import { many, one } from '../db.js';
+import { decrypt } from '../crypto.js';
 import { getPreferences } from '../lib/prefs.js';
 import { AppError } from '../errors.js';
 import { streamOpenAI } from './openai.js';
@@ -33,63 +33,7 @@ function hydrate(row) {
   };
 }
 
-/**
- * OpenAI configured through the environment (OPENAI_API_KEY) is materialised as
- * a normal provider row per user, so testing, model discovery, routing and the
- * Settings list work exactly like a provider added in the UI.
- */
-const MANAGED_PREFIX = 'managed-openai-';
-
-export const isManagedProvider = (row) => !!row?.id?.startsWith(MANAGED_PREFIX);
-
-function managedConfig() {
-  const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
-  if (!apiKey) return null;
-  const models = String(process.env.OPENAI_MODELS || '')
-    .split(',')
-    .map((m) => m.trim())
-    .filter(Boolean)
-    .slice(0, 200);
-  return {
-    kind: 'openai',
-    label: 'OpenAI (environment)',
-    base_url: String(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
-    api_key: apiKey,
-    models,
-    default_model: String(process.env.OPENAI_MODEL || '').trim() || models[0] || 'gpt-4o-mini',
-  };
-}
-
-async function ensureManagedProvider(userId) {
-  const cfg = managedConfig();
-  const id = `${MANAGED_PREFIX}${userId}`;
-  if (!cfg) {
-    await q('delete from providers where user_id = $1 and id = $2', [userId, id]);
-    return null;
-  }
-  const existing = await one('select * from providers where user_id = $1 and id = $2', [userId, id]);
-  if (!existing) {
-    await q(
-      `insert into providers (id, user_id, kind, label, base_url, api_key_enc, models, default_model)
-       values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8)`,
-      [id, userId, cfg.kind, cfg.label, cfg.base_url, encrypt(cfg.api_key), JSON.stringify(cfg.models), cfg.default_model],
-    );
-    return null;
-  }
-  // Keep the row in sync with the environment without touching the user's model choice.
-  if (decrypt(existing.api_key_enc) !== cfg.api_key || existing.base_url !== cfg.base_url) {
-    await q('update providers set api_key_enc = $1, base_url = $2 where id = $3 and user_id = $4', [
-      encrypt(cfg.api_key),
-      cfg.base_url,
-      id,
-      userId,
-    ]);
-  }
-  return null;
-}
-
 export async function listProviders(userId) {
-  await ensureManagedProvider(userId);
   const rows = await many('select * from providers where user_id = $1 order by created_at asc', [userId]);
   return rows.map(hydrate);
 }

@@ -82,6 +82,19 @@ export async function* streamOpenAI({ provider, model, messages, tools, temperat
   yield { type: 'done', finishReason };
 }
 
+const CHAT_MODEL_PREFERENCE = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'o4-mini', 'gpt-3.5-turbo'];
+
+/** Pick a sensible chat model from a provider's model list (never an embedding or image model). */
+export function pickChatModel(models) {
+  const list = Array.isArray(models) ? models : [];
+  const preferred = CHAT_MODEL_PREFERENCE.find((m) => list.includes(m));
+  if (preferred) return preferred;
+  const chatLike = list.find(
+    (m) => /gpt|claude|mistral|llama|deepseek|qwen|gemini|command/i.test(m) && !/embed|tts|whisper|dall-e|image|audio|moderation|rerank/i.test(m),
+  );
+  return chatLike || list[0] || null;
+}
+
 /** Probe a provider and list models where the API supports it. */
 export async function probeOpenAI(provider) {
   const res = await fetch(endpoint(provider, '/models'), {

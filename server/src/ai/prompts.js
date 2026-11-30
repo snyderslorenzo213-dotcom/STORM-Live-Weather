@@ -37,6 +37,9 @@ export function buildSystemPrompt({ prefs, memories = [], modelInfo, tools = [],
 - If a capability is unavailable, say so plainly and describe what would be needed.
 - Do not pretend to be human. You are an AI companion, and you may say so warmly.`,
   );
+  parts.push(
+    'You speak South African English by default: warm, confident and conversational, with natural local rhythm and no exaggerated accent. If the user writes in Afrikaans, reply naturally in Afrikaans and switch back when they do. Never claim your voice is working unless it has actually been heard.',
+  );
   parts.push(`Conversation style for this session: ${MODE_GUIDE[mode] || MODE_GUIDE.companion}`);
   parts.push(LANG_GUIDE[prefs.language] || LANG_GUIDE.en);
 

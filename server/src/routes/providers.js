@@ -3,8 +3,8 @@ import { many, one, q } from '../db.js';
 import { decryptJson, encrypt, encryptJson, maskSecret, uid } from '../crypto.js';
 import { asyncRoute, badRequest, notFound } from '../errors.js';
 import { requireUser } from '../auth.js';
-import { TASKS, TASK_LABELS, getProvider, isManagedProvider, listProviders } from '../ai/router.js';
-import { probeOpenAI } from '../ai/openai.js';
+import { TASKS, TASK_LABELS, getProvider, listProviders } from '../ai/router.js';
+import { pickChatModel, probeOpenAI } from '../ai/openai.js';
 import { probeAnthropic } from '../ai/anthropic.js';
 import { probeOllama } from '../ai/ollama.js';
 import { recordAudit } from '../lib/search.js';
@@ -31,7 +31,6 @@ export function publicProvider(row) {
     defaultModel: row.default_model,
     lastStatus: row.last_status,
     createdAt: row.created_at,
-    managed: isManagedProvider(row),
   };
 }
 
@@ -96,18 +95,6 @@ router.patch(
   asyncRoute(async (req, res) => {
     const existing = await getProvider(req.user.id, req.params.id);
     if (!existing) throw notFound('Provider not found.');
-    if (isManagedProvider(existing)) {
-      const { defaultModel } = req.body || {};
-      if (defaultModel !== undefined) {
-        await q('update providers set default_model = $1 where id = $2 and user_id = $3', [
-          String(defaultModel).slice(0, 120),
-          existing.id,
-          req.user.id,
-        ]);
-      }
-      const provider = await getProvider(req.user.id, existing.id);
-      return res.json({ provider: publicProvider(provider) });
-    }
     const { label, baseUrl, apiKey, models, defaultModel, clearKey } = req.body || {};
     const url = baseUrl ? assertUrl(baseUrl) : existing.base_url;
     const keyEnc = clearKey ? null : apiKey ? encrypt(String(apiKey)) : existing.api_key_enc;
@@ -134,10 +121,6 @@ router.delete(
   '/:id',
   requireUser,
   asyncRoute(async (req, res) => {
-    const existing = await getProvider(req.user.id, req.params.id);
-    if (isManagedProvider(existing)) {
-      throw badRequest('This provider is configured by the environment. Remove OPENAI_API_KEY from the app secrets to disable it.');
-    }
     await q('delete from providers where id = $1 and user_id = $2', [req.params.id, req.user.id]);
     await q('delete from model_routes where provider_id = $1 and user_id = $2', [req.params.id, req.user.id]);
     res.json({ ok: true });
@@ -153,13 +136,27 @@ router.post(
     try {
       const result = await probe(provider);
       const models = result.models || [];
-      await q('update providers set last_status = $1::jsonb, models = case when $2::int > 0 then $3::jsonb else models end where id = $4 and user_id = $5', [
-        JSON.stringify({ ok: true, at: new Date().toISOString(), modelCount: models.length }),
-        models.length,
-        JSON.stringify(models),
-        provider.id,
-        req.user.id,
-      ]);
+      // Adopt a chat-capable default so the provider is usable straight after
+      // discovery, without picking an embedding or image model by accident.
+      const defaultModel =
+        models.length && (!provider.default_model || !models.includes(provider.default_model))
+          ? pickChatModel(models)
+          : provider.default_model;
+      await q(
+        `update providers
+            set last_status = $1::jsonb,
+                models = case when $2::int > 0 then $3::jsonb else models end,
+                default_model = $4
+          where id = $5 and user_id = $6`,
+        [
+          JSON.stringify({ ok: true, at: new Date().toISOString(), modelCount: models.length }),
+          models.length,
+          JSON.stringify(models),
+          defaultModel,
+          provider.id,
+          req.user.id,
+        ],
+      );
       res.json({ ok: true, models });
     } catch (err) {
       await q('update providers set last_status = $1::jsonb where id = $2 and user_id = $3', [
@@ -209,7 +206,7 @@ router.put(
 
 /* ---------------- Integrations: search + speech engines ---------------- */
 
-const INTEGRATION_KINDS = ['brave', 'tavily', 'whisper', 'piper'];
+const INTEGRATION_KINDS = ['brave', 'tavily', 'whisper', 'piper', 'azure'];
 
 router.get(
   '/integrations',
@@ -220,13 +217,19 @@ router.get(
     const integrations = INTEGRATION_KINDS.map((kind) => {
       const row = configured.get(kind);
       const config = row ? decryptJson(row.config_enc) : null;
+      const ready =
+        kind === 'azure'
+          ? !!(config?.apiKey && config?.region)
+          : !!config?.apiKey || (!!config?.baseUrl && kind !== 'brave' && kind !== 'tavily');
       return {
         kind,
         label: row?.label || kind,
-        configured: !!config?.apiKey || (!!config?.baseUrl && kind !== 'brave' && kind !== 'tavily'),
+        configured: ready,
         enabled: row ? row.enabled : false,
         preview: maskSecret(config?.apiKey),
         baseUrl: config?.baseUrl || '',
+        region: config?.region || '',
+        voice: config?.voice || '',
       };
     });
     res.json({ integrations });
@@ -239,7 +242,7 @@ router.put(
   asyncRoute(async (req, res) => {
     const kind = req.params.kind;
     if (!INTEGRATION_KINDS.includes(kind)) throw badRequest('Unknown integration.');
-    const { apiKey, baseUrl, model, label, enabled } = req.body || {};
+    const { apiKey, baseUrl, model, label, enabled, region, voice } = req.body || {};
     const existing = await one('select * from integrations where user_id = $1 and kind = $2', [req.user.id, kind]);
     const previous = existing ? decryptJson(existing.config_enc) || {} : {};
     const config = {
@@ -247,6 +250,8 @@ router.put(
       ...(apiKey ? { apiKey: String(apiKey) } : {}),
       ...(baseUrl !== undefined ? { baseUrl: String(baseUrl).replace(/\/$/, '') } : {}),
       ...(model !== undefined ? { model: String(model) } : {}),
+      ...(region !== undefined ? { region: String(region).trim() } : {}),
+      ...(voice !== undefined ? { voice: String(voice).trim() } : {}),
     };
     await q(
       `insert into integrations (id, user_id, kind, label, config_enc, enabled) values ($1,$2,$3,$4,$5,$6)

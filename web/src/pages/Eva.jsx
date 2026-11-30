@@ -191,13 +191,7 @@ export default function Eva() {
         },
       );
 
-      if (finalText && !prefs?.voice?.muted) {
-        if (prefs?.voice?.engine === 'piper') {
-          voice.speakServer(finalText).catch(() => voice.speak(finalText));
-        } else {
-          voice.speak(finalText);
-        }
-      }
+      if (finalText && !prefs?.voice?.muted) voice.speak(finalText);
       refreshStatus();
     } catch (err) {
       if (err.name !== 'AbortError') {

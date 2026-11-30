@@ -4,10 +4,10 @@ import { uid } from '../crypto.js';
 export const MODES = ['standard', 'professional', 'companion', 'creative', 'adult'];
 
 export const DEFAULT_VOICE = {
-  engine: 'browser',
+  engine: 'auto',
   voiceName: '',
-  lang: 'en-GB',
-  accent: 'British',
+  lang: 'en-ZA',
+  accent: 'South African English',
   rate: 1,
   pitch: 1,
   volume: 1,

@@ -7,11 +7,11 @@ import { Field, Toggle } from '../components/UI';
 import { AlertIcon, MicIcon, PlayIcon, StopIcon, VolumeIcon, WaveIcon } from '../components/Icons';
 
 const ACCENTS = [
+  { label: 'South African English (default)', lang: 'en-ZA' },
+  { label: 'Afrikaans', lang: 'af-ZA' },
   { label: 'British', lang: 'en-GB' },
   { label: 'American', lang: 'en-US' },
-  { label: 'South African', lang: 'en-ZA' },
   { label: 'Australian', lang: 'en-AU' },
-  { label: 'Afrikaans', lang: 'af-ZA' },
 ];
 
 export default function Voice() {
@@ -22,7 +22,12 @@ export default function Voice() {
   const [transcript, setTranscript] = useState('');
   const [recording, setRecording] = useState(false);
   const [whisperText, setWhisperText] = useState('');
-  const [forms, setForms] = useState({ whisper: { baseUrl: '', apiKey: '', model: '' }, piper: { baseUrl: '' } });
+  const [forms, setForms] = useState({
+    whisper: { baseUrl: '', apiKey: '', model: '' },
+    piper: { baseUrl: '' },
+    azure: { region: 'southafricanorth', apiKey: '', voice: 'en-ZA-LeahNeural' },
+  });
+  const [preview, setPreview] = useState(null);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
 
@@ -38,6 +43,11 @@ export default function Voice() {
         setForms((prev) => ({
           whisper: { ...prev.whisper, baseUrl: map.whisper?.baseUrl || '' },
           piper: { ...prev.piper, baseUrl: map.piper?.baseUrl || '' },
+          azure: {
+            ...prev.azure,
+            region: map.azure?.region || prev.azure.region,
+            voice: map.azure?.voice || prev.azure.voice,
+          },
         }));
       })
       .catch(() => {});
@@ -58,14 +68,36 @@ export default function Voice() {
 
   const saveIntegration = async (kind) => {
     try {
-      const payload = kind === 'whisper' ? forms.whisper : forms.piper;
-      await api.put(`/providers/integrations/${kind}`, payload);
+      await api.put(`/providers/integrations/${kind}`, forms[kind]);
+      // Saving an Azure voice makes it EVA's engine; it is only "operational"
+      // once a preview has actually been heard.
+      if (kind === 'azure') await updatePrefs({ voice: { engine: 'azure' } });
       const d = await api.get('/providers/integrations');
       setIntegrations(Object.fromEntries(d.integrations.map((i) => [i.kind, i])));
-      toast(`${kind === 'whisper' ? 'Whisper' : 'Piper'} settings saved.`, 'ok');
+      toast(`${kind === 'whisper' ? 'Whisper' : kind === 'piper' ? 'Piper' : 'Azure voice'} settings saved.`, 'ok');
     } catch (err) {
       toast(err.message, 'error');
     }
+  };
+
+  const saVoice = voice.voices.find((v) => v.lang.toLowerCase().replace('_', '-') === 'en-ZA');
+  const enginePref = prefs?.voice?.engine || 'auto';
+  const activeEngine =
+    enginePref === 'azure'
+      ? 'Azure Speech'
+      : enginePref === 'piper'
+        ? 'Piper server'
+        : enginePref === 'browser'
+          ? 'Device voice'
+          : voice.serverEngines?.azure?.configured
+            ? 'Azure Speech'
+            : voice.serverEngines?.piper?.configured
+              ? 'Piper server'
+              : 'Device voice';
+
+  const previewVoice = () => {
+    const mode = activeEngine;
+    voice.speak(testText, { onEnd: () => setPreview({ at: new Date().toLocaleTimeString(), mode }) });
   };
 
   const startRecording = async () => {
@@ -139,8 +171,8 @@ export default function Voice() {
           </div>
           <textarea className="textarea" value={testText} onChange={(e) => setTestText(e.target.value)} rows={2} />
           <div className="row" style={{ marginTop: 10 }}>
-            <button type="button" className="btn btn-primary" onClick={() => voice.speak(testText)} disabled={muted}>
-              <PlayIcon size={14} /> Speak with browser voice
+            <button type="button" className="btn btn-primary" onClick={previewVoice} disabled={muted}>
+              <PlayIcon size={14} /> Preview voice
             </button>
             <button type="button" className="btn" onClick={voice.cancel} disabled={!voice.speaking}>Stop</button>
             <button type="button" className="btn" onClick={testPiper} disabled={!integrations.piper?.configured} title={integrations.piper?.configured ? 'Use the Piper server' : 'Configure Piper below'}>
@@ -170,9 +202,18 @@ export default function Voice() {
               </select>
             </Field>
 
+            <Field label="Engine" hint="Automatic uses a configured server voice for authentic South African voices, otherwise the device voice.">
+              <select className="select" value={prefs?.voice?.engine || 'auto'} onChange={(e) => setVoice({ engine: e.target.value })}>
+                <option value="auto">Automatic</option>
+                <option value="browser">Device voice</option>
+                <option value="azure">Azure Speech</option>
+                <option value="piper">Piper server</option>
+              </select>
+            </Field>
+
             <Field label="Voice" hint={voices.length ? `${voices.length} voices available for this language.` : 'The browser did not report voices for this language yet.'}>
               <select className="select" value={prefs?.voice?.voiceName || ''} onChange={(e) => setVoice({ voiceName: e.target.value })}>
-                <option value="">Automatic (prefer a natural female voice)</option>
+                <option value="">Automatic (prefer a South African female voice)</option>
                 {voices.map((v) => (
                   <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>
                 ))}
@@ -196,6 +237,35 @@ export default function Voice() {
             <Toggle checked={prefs?.voice?.pushToTalk} onChange={(v) => setVoice({ pushToTalk: v })} label="Push to talk" hint="Tap the microphone to start and stop. Nothing is recorded without your tap." />
             <Toggle checked={prefs?.voice?.handsFree} onChange={(v) => { setVoice({ handsFree: v }); if (v) voice.startListening(); else voice.stopListening(); }} label="Hands-free listening" hint="Keeps the microphone open for conversation. Android will show its microphone indicator." />
           </div>
+        </div>
+      </div>
+
+      <div className="panel panel-pad">
+        <div className="panel-head">
+          <h3>Voice identity &amp; status</h3>
+          <div className="spacer" />
+          <span className={`pill ${prefs?.voice?.lang === 'en-ZA' ? 'ok' : 'plain'}`}>
+            {prefs?.voice?.lang === 'en-ZA' ? 'South African English default' : prefs?.voice?.accent || 'Custom accent'}
+          </span>
+        </div>
+        <div className="stack-sm">
+          <div className="tiny muted">
+            Device South African voice: {saVoice ? `${saVoice.name} · installed` : 'not installed — EVA falls back to another English voice'}
+          </div>
+          <div className="tiny muted">
+            Azure Speech: {voice.serverEngines?.azure?.configured ? `configured${voice.serverEngines.azure.region ? ` · ${voice.serverEngines.azure.region}` : ''}` : 'not configured'} · en-ZA Leah, af-ZA Adri
+          </div>
+          <div className="tiny muted">Piper server: {voice.serverEngines?.piper?.configured ? 'configured' : 'not configured'}</div>
+          {preview ? (
+            <div className="notice ok small">Preview played with {preview.mode} at {preview.at}. The voice is operational for this session.</div>
+          ) : (
+            <div className="notice small">Not tested yet. A voice counts as operational only after you hear it here.</div>
+          )}
+          {voice.error ? <div className="notice warn small">{voice.error}</div> : null}
+          <p className="tiny muted" style={{ margin: 0 }}>
+            No provider ships a dedicated Cape Coloured voice. Azure's South African English and Afrikaans neural voices are the closest
+            authentic match; the device voice depends on what this phone or browser has installed.
+          </p>
         </div>
       </div>
 
@@ -263,6 +333,55 @@ export default function Voice() {
               </div>
             ) : null}
           </div>
+        </div>
+      </div>
+
+      <div className="panel panel-pad">
+        <div className="panel-head">
+          <h3>Azure Speech — South African voices</h3>
+          <div className="spacer" />
+          <span className={`pill ${integrations.azure?.configured ? 'ok' : 'plain'}`}>{integrations.azure?.configured ? 'Configured' : 'Optional'}</span>
+        </div>
+        <p className="small muted" style={{ marginBottom: 10 }}>
+          en-ZA-LeahNeural (South African English) and af-ZA-AdriNeural (Afrikaans). Add the key and region of an Azure Speech resource.
+        </p>
+        <div className="grid grid-2">
+          <Field label="Region" hint="For example: southafricanorth">
+            <input
+              className="input"
+              value={forms.azure.region}
+              onChange={(e) => setForms({ ...forms, azure: { ...forms.azure, region: e.target.value } })}
+              placeholder="southafricanorth"
+            />
+          </Field>
+          <Field label="Subscription key" hint={integrations.azure?.preview ? `Saved key ${integrations.azure.preview}` : 'Not configured'}>
+            <input
+              className="input"
+              type="password"
+              value={forms.azure.apiKey}
+              onChange={(e) => setForms({ ...forms, azure: { ...forms.azure, apiKey: e.target.value } })}
+              placeholder="Paste key"
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Voice">
+            <select
+              className="select"
+              value={forms.azure.voice}
+              onChange={(e) => setForms({ ...forms, azure: { ...forms.azure, voice: e.target.value } })}
+            >
+              <option value="en-ZA-LeahNeural">Leah · South African English (female)</option>
+              <option value="af-ZA-AdriNeural">Adri · Afrikaans (female)</option>
+            </select>
+          </Field>
+        </div>
+        <div className="row" style={{ marginTop: 10 }}>
+          <button type="button" className="btn" onClick={() => saveIntegration('azure')} disabled={!forms.azure.region || !(forms.azure.apiKey || integrations.azure?.configured)}>
+            Save Azure voice
+          </button>
+          <button type="button" className="btn" onClick={previewVoice} disabled={!integrations.azure?.configured || muted}>
+            <PlayIcon size={14} /> Test Azure voice
+          </button>
         </div>
       </div>
 

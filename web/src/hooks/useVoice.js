@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FEMALE_HINTS =
-  /(female|woman|samantha|victoria|karen|moira|tessa|serena|aria|jenny|zira|susan|allison|ava|sonia|libby|natasha|af_|google uk english female)/i;
+  /(female|woman|samantha|victoria|karen|moira|tessa|serena|aria|jenny|zira|susan|allison|ava|sonia|libby|natasha|leah|ayanda|adri|af_|google uk english female)/i;
+
+function cleanForSpeech(text) {
+  return String(text)
+    .replace(/```[\s\S]*?```/g, ' code block ')
+    .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
+    .replace(/[*_#>`]/g, '')
+    .slice(0, 4000);
+}
 
 /**
  * Voice interface: browser speech synthesis + speech recognition, an input
@@ -14,10 +22,14 @@ export function useVoice({ settings, onFinal, onInterim }) {
   const native = typeof window !== 'undefined' ? window.EvaNative : null;
 
   const [voices, setVoices] = useState([]);
+  const [serverEngines, setServerEngines] = useState(null);
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [error, setError] = useState(null);
+  const serverRef = useRef({});
+  const speakServerRef = useRef(null);
+  const audioRef = useRef(null);
 
   const settingsRef = useRef(settings || {});
   settingsRef.current = settings || {};
@@ -44,6 +56,24 @@ export function useVoice({ settings, onFinal, onInterim }) {
     return () => synth.removeEventListener?.('voiceschanged', load);
   }, [synth]);
 
+  // Which server voices are configured (Azure Speech, Piper) — used to resolve
+  // the automatic engine choice and to show honest status in Voice settings.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/voice/engines', { headers: { 'x-eva-client': 'web' }, credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (alive && data) {
+          serverRef.current = data;
+          setServerEngines(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!native) return undefined;
     const handler = (event) => {
@@ -69,8 +99,11 @@ export function useVoice({ settings, onFinal, onInterim }) {
       const exact = voices.find((v) => v.name === s.voiceName);
       if (exact) return exact;
     }
-    const lang = (s.lang || 'en-GB').toLowerCase();
-    const byLang = voices.filter((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+    // Prefer the exact locale (e.g. en-ZA) before falling back to the language,
+    // so a South African device voice wins over an American or British one.
+    const lang = (s.lang || 'en-ZA').toLowerCase();
+    const exact = voices.filter((v) => v.lang.toLowerCase().replace('_', '-') === lang);
+    const byLang = exact.length ? exact : voices.filter((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
     const female = byLang.filter((v) => FEMALE_HINTS.test(v.name));
     return female[0] || byLang[0] || voices[0] || null;
   }, [voices, settings]);
@@ -83,21 +116,20 @@ export function useVoice({ settings, onFinal, onInterim }) {
         /* ignore */
       }
     }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setSpeaking(false);
+    }
     if (synth) {
       synth.cancel();
       setSpeaking(false);
     }
   }, [synth, native]);
 
-  const speak = useCallback(
-    (text, { onEnd } = {}) => {
+  const browserSpeak = useCallback(
+    (clean, { onEnd } = {}) => {
       const s = settingsRef.current;
-      if (!text || s.muted) return false;
-      const clean = String(text)
-        .replace(/```[\s\S]*?```/g, ' code block ')
-        .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
-        .replace(/[*_#>`]/g, '')
-        .slice(0, 4000);
       if (native?.speak) {
         try {
           native.speak(clean);
@@ -110,7 +142,7 @@ export function useVoice({ settings, onFinal, onInterim }) {
       if (!synth) return false;
       synth.cancel();
       const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.lang = s.lang || 'en-GB';
+      utterance.lang = s.lang || 'en-ZA';
       utterance.rate = Number(s.rate) || 1;
       utterance.pitch = Number(s.pitch) || 1;
       utterance.volume = s.volume === undefined ? 1 : Number(s.volume);
@@ -128,6 +160,34 @@ export function useVoice({ settings, onFinal, onInterim }) {
       return true;
     },
     [synth, selectedVoice, native],
+  );
+
+  const speak = useCallback(
+    (text, { onEnd } = {}) => {
+      const s = settingsRef.current;
+      if (!text || s.muted) return false;
+      const clean = cleanForSpeech(text);
+      // "auto" uses a configured server voice (authentic South African voices),
+      // otherwise the device voice. An explicit choice always wins.
+      const engine = ['browser', 'azure', 'piper'].includes(s.engine)
+        ? s.engine
+        : serverRef.current.azure?.configured
+          ? 'azure'
+          : serverRef.current.piper?.configured
+            ? 'piper'
+            : 'browser';
+      if (engine !== 'browser' && speakServerRef.current) {
+        speakServerRef.current(clean)
+          .then(() => onEnd?.())
+          .catch((err) => {
+            setError(`${err.message} Using the device voice instead.`);
+            browserSpeak(clean, { onEnd });
+          });
+        return true;
+      }
+      return browserSpeak(clean, { onEnd });
+    },
+    [browserSpeak],
   );
 
   const startMeter = useCallback(async () => {
@@ -283,28 +343,40 @@ export function useVoice({ settings, onFinal, onInterim }) {
   }, []);
 
   const speakServer = useCallback(async (text) => {
+    const s = settingsRef.current || {};
     const res = await fetch('/api/voice/speak', {
       method: 'POST',
       headers: { 'x-eva-client': 'web', 'content-type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, lang: s.lang, rate: s.rate, pitch: s.pitch, voice: s.voiceName || undefined }),
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
       throw new Error(json?.error?.message || 'Speech generation failed.');
     }
     const blob = await res.blob();
-    const audio = new Audio(URL.createObjectURL(blob));
-    audio.volume = settingsRef.current.volume === undefined ? 1 : Number(settingsRef.current.volume);
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.volume = s.volume === undefined ? 1 : Number(s.volume);
     setSpeaking(true);
-    audio.onended = () => setSpeaking(false);
-    await audio.play();
+    await new Promise((resolve, reject) => {
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error('The server voice audio could not play.'));
+      audio.play().catch(reject);
+    }).finally(() => {
+      if (audioRef.current === audio) audioRef.current = null;
+      URL.revokeObjectURL(url);
+      setSpeaking(false);
+    });
     return true;
   }, []);
+  speakServerRef.current = speakServer;
 
   return {
     supported: { tts: !!synth || !!native?.speak, stt: !!SR || !!native?.startListening },
     voices,
+    serverEngines,
     selectedVoice,
     speaking,
     listening,
