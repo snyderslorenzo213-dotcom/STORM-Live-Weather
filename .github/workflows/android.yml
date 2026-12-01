@@ -37,11 +37,21 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -e
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKMANAGER="$(command -v sdkmanager || true)"
+          SDKMANAGER="$(command -v sdkmanager || find / -name sdkmanager -type f 2>/dev/null | head -1)"
           if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | head -1)"
+            echo "No sdkmanager found" >&2
+            exit 1
           fi
+          # $SDK/cmdline-tools/<version>/bin/sdkmanager or $SDK/tools/bin/sdkmanager
+          TOOLS="$(dirname "$(dirname "$SDKMANAGER")")"
+          if [ "$(basename "$TOOLS")" = "tools" ]; then
+            SDK="$(dirname "$TOOLS")"
+          else
+            SDK="$(dirname "$(dirname "$TOOLS")")"
+          fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "Using Android SDK at $SDK ($SDKMANAGER)"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
