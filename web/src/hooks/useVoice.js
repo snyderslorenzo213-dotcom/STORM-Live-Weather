@@ -58,21 +58,23 @@ export function useVoice({ settings, onFinal, onInterim }) {
 
   // Which server voices are configured (Azure Speech, Piper) — used to resolve
   // the automatic engine choice and to show honest status in Voice settings.
-  useEffect(() => {
-    let alive = true;
-    fetch('/api/voice/engines', { headers: { 'x-eva-client': 'web' }, credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (alive && data) {
-          serverRef.current = data;
-          setServerEngines(data);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+  // Exposed so saving a key in Voice settings takes effect without a reload.
+  const refreshEngines = useCallback(async () => {
+    try {
+      const res = await fetch('/api/voice/engines', { headers: { 'x-eva-client': 'web' }, credentials: 'include' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      serverRef.current = data;
+      setServerEngines(data);
+      return data;
+    } catch {
+      return null;
+    }
   }, []);
+
+  useEffect(() => {
+    refreshEngines();
+  }, [refreshEngines]);
 
   useEffect(() => {
     if (!native) return undefined;
@@ -377,6 +379,7 @@ export function useVoice({ settings, onFinal, onInterim }) {
     supported: { tts: !!synth || !!native?.speak, stt: !!SR || !!native?.startListening },
     voices,
     serverEngines,
+    refreshEngines,
     selectedVoice,
     speaking,
     listening,

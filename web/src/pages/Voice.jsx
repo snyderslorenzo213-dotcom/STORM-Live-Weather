@@ -68,14 +68,29 @@ export default function Voice() {
 
   const saveIntegration = async (kind) => {
     try {
-      await api.put(`/providers/integrations/${kind}`, forms[kind]);
+      const payload = kind === 'azure' ? { ...forms.azure, apiKey: forms.azure.apiKey.trim() } : forms[kind];
+      await api.put(`/providers/integrations/${kind}`, payload);
       // Saving an Azure voice makes it EVA's engine; it is only "operational"
       // once a preview has actually been heard.
       if (kind === 'azure') await updatePrefs({ voice: { engine: 'azure' } });
       const d = await api.get('/providers/integrations');
       setIntegrations(Object.fromEntries(d.integrations.map((i) => [i.kind, i])));
+      if (kind === 'azure') await voice.refreshEngines();
       toast(`${kind === 'whisper' ? 'Whisper' : kind === 'piper' ? 'Piper' : 'Azure voice'} settings saved.`, 'ok');
     } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
+  // Speak straight through the server so the saved key is tested, not whatever
+  // engine the automatic choice happens to resolve to.
+  const testAzure = async () => {
+    try {
+      await voice.speakServer(testText);
+      setPreview({ at: new Date().toLocaleTimeString(), mode: 'Azure Speech' });
+      toast('Azure voice played — EVA is speaking with the South African neural voice.', 'ok');
+    } catch (err) {
+      setPreview(null);
       toast(err.message, 'error');
     }
   };
@@ -381,7 +396,7 @@ export default function Voice() {
           <button type="button" className="btn" onClick={() => saveIntegration('azure')} disabled={!forms.azure.region || !(forms.azure.apiKey || integrations.azure?.configured)}>
             Save Azure voice
           </button>
-          <button type="button" className="btn" onClick={previewVoice} disabled={!azureReady || muted}>
+          <button type="button" className="btn" onClick={testAzure} disabled={!azureReady || muted}>
             <PlayIcon size={14} /> Test Azure voice
           </button>
         </div>
