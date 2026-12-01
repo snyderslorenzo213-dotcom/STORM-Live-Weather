@@ -13,8 +13,6 @@ async function integration(userId, kind) {
   return rows[0] ? decryptJson(rows[0].config_enc) : null;
 }
 
-
-
 function withV1(base) {
   const clean = String(base || '').replace(/\/$/, '');
   return /\/v1$/.test(clean) ? clean : `${clean}/v1`;
