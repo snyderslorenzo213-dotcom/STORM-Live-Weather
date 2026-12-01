@@ -6,11 +6,19 @@ This is a real Gradle project, not a mockup. It wraps the hosted EVA interface a
 
 ```bash
 cd android
-gradle assembleDebug -PevaWebUrl=https://your-eva-host
+gradle assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requires JDK 17 and Android SDK 35. The GitHub Actions workflow (`.github/workflows/android.yml`) does this automatically and uploads the APK as an artifact.
+On first launch the app asks for the address of your EVA server and remembers it
+on the device (it re-opens that screen if the address stops responding). To skip
+that screen, bake the address into the build:
+
+```bash
+gradle assembleDebug -PevaWebUrl=https://your-eva-host
+```
+
+Requires JDK 17 and Android SDK 35. The GitHub Actions workflow (`.github/workflows/android.yml`) does this automatically and uploads `EVA-companion-apk` as an artifact.
 
 This repository's development sandbox has no Android SDK, so the APK is built in CI — not here.
 

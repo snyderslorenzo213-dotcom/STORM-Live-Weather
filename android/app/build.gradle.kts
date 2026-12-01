@@ -14,11 +14,12 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        // The hosted EVA interface this shell wraps. Override with -PevaWebUrl=…
+        // The hosted EVA interface this shell wraps. Empty means the app asks for
+        // the address on first launch; bake one in with -PevaWebUrl=…
         buildConfigField(
             "String",
             "EVA_WEB_URL",
-            "\"${project.findProperty("evaWebUrl") ?: "https://example.com"}\""
+            "\"${project.findProperty("evaWebUrl") ?: ""}\""
         )
 
         ndk {

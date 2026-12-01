@@ -13,6 +13,26 @@ async function integration(userId, kind) {
   return rows[0] ? decryptJson(rows[0].config_enc) : null;
 }
 
+// A key held in the app secret store (AZURE_SPEECH_KEY) works for every account
+// without anyone re-entering it, including the Android shell. A key saved in
+// Voice settings is personal and always wins over this default.
+function azureFromEnvironment() {
+  const apiKey = String(process.env.AZURE_SPEECH_KEY || '').trim();
+  if (!apiKey) return null;
+  return {
+    apiKey,
+    region: String(process.env.AZURE_SPEECH_REGION || 'southafricanorth').trim(),
+    voice: String(process.env.AZURE_SPEECH_VOICE || '').trim(),
+    source: 'server',
+  };
+}
+
+async function azureConfig(userId) {
+  const saved = await integration(userId, 'azure');
+  if (saved?.apiKey && saved?.region) return { ...saved, source: 'settings' };
+  return azureFromEnvironment();
+}
+
 function withV1(base) {
   const clean = String(base || '').replace(/\/$/, '');
   return /\/v1$/.test(clean) ? clean : `${clean}/v1`;
@@ -39,7 +59,7 @@ router.get(
     const [whisper, piper, azure] = await Promise.all([
       integration(req.user.id, 'whisper'),
       integration(req.user.id, 'piper'),
-      integration(req.user.id, 'azure'),
+      azureConfig(req.user.id),
     ]);
     res.json({
       browser: {
@@ -55,6 +75,7 @@ router.get(
         engine: 'Azure AI Speech',
         voices: [AZURE_VOICE.en, AZURE_VOICE.af],
         region: azure?.region || '',
+        source: azure?.source || null,
       },
       note: 'The device voice works without setup. Azure Speech is the only provider here with South African English and Afrikaans neural voices; Piper uses whichever voice model you serve.',
     });
@@ -97,7 +118,7 @@ router.post(
     if (!text) throw badRequest('Nothing to speak.');
 
     // Azure AI Speech: authentic South African English (Leah) and Afrikaans (Adri).
-    const azure = await integration(req.user.id, 'azure');
+    const azure = await azureConfig(req.user.id);
     if (azure?.apiKey && azure?.region) {
       const language = String(lang || 'en-ZA');
       const voiceName =

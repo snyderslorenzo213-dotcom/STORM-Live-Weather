@@ -11,18 +11,20 @@ EVA's web interface is the product surface; the Android shell turns it into an i
 - `EvaBridge` is exposed as `window.EvaNative`
 - `LocalInference` is the llama.cpp JNI interface (not bundled yet)
 
-Set the URL the shell should open:
+The shell needs the address of your EVA server. It asks on first launch and
+stores it on the device; if the address stops responding it shows that screen
+again so you can correct it. To bake the address into the APK instead:
 
 ```bash
 cd android
 gradle assembleDebug -PevaWebUrl=https://your-eva-host
 ```
 
-Or edit `evaWebUrl` in `android/gradle.properties`.
+Or set `evaWebUrl` in `android/gradle.properties`.
 
 ## Build in CI
 
-`.github/workflows/android.yml` installs JDK 17, the Android SDK, Gradle 8.9, builds `assembleDebug` and uploads `EVA-companion-debug-apk`. Download the artifact from the workflow run — this workspace has no Android SDK, so no APK is produced here.
+`.github/workflows/android.yml` installs JDK 17, the Android SDK, Gradle 8.9, builds `assembleDebug` and uploads `EVA-companion-apk`. Download the artifact from the workflow run — this workspace has no Android SDK, so no APK is produced here.
 
 ## Native bridge
 

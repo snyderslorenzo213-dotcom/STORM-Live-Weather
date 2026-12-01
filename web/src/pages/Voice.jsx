@@ -81,6 +81,9 @@ export default function Voice() {
   };
 
   const saVoice = voice.voices.find((v) => v.lang.toLowerCase().replace('_', '-') === 'en-ZA');
+  // The key can come from the app secret store (server) or be saved here per account.
+  const azureServerManaged = voice.serverEngines?.azure?.source === 'server';
+  const azureReady = !!(integrations.azure?.configured || voice.serverEngines?.azure?.configured);
   const enginePref = prefs?.voice?.engine || 'auto';
   const activeEngine =
     enginePref === 'azure'
@@ -253,7 +256,7 @@ export default function Voice() {
             Device South African voice: {saVoice ? `${saVoice.name} · installed` : 'not installed — EVA falls back to another English voice'}
           </div>
           <div className="tiny muted">
-            Azure Speech: {voice.serverEngines?.azure?.configured ? `configured${voice.serverEngines.azure.region ? ` · ${voice.serverEngines.azure.region}` : ''}` : 'not configured'} · en-ZA Leah, af-ZA Adri
+            Azure Speech: {voice.serverEngines?.azure?.configured ? `configured${voice.serverEngines.azure.region ? ` · ${voice.serverEngines.azure.region}` : ''}${azureServerManaged ? ' · server key' : ''}` : 'not configured'} · en-ZA Leah, af-ZA Adri
           </div>
           <div className="tiny muted">Piper server: {voice.serverEngines?.piper?.configured ? 'configured' : 'not configured'}</div>
           {preview ? (
@@ -340,11 +343,16 @@ export default function Voice() {
         <div className="panel-head">
           <h3>Azure Speech — South African voices</h3>
           <div className="spacer" />
-          <span className={`pill ${integrations.azure?.configured ? 'ok' : 'plain'}`}>{integrations.azure?.configured ? 'Configured' : 'Optional'}</span>
+          <span className={`pill ${azureReady ? 'ok' : 'plain'}`}>{azureReady ? 'Configured' : 'Optional'}</span>
         </div>
         <p className="small muted" style={{ marginBottom: 10 }}>
           en-ZA-LeahNeural (South African English) and af-ZA-AdriNeural (Afrikaans). Add the key and region of an Azure Speech resource.
         </p>
+        {azureServerManaged ? (
+          <div className="notice ok small" style={{ marginBottom: 10 }}>
+            EVA speaks with the key already stored for this app{voice.serverEngines?.azure?.region ? ` · ${voice.serverEngines.azure.region}` : ''} — nothing to enter here.
+          </div>
+        ) : null}
         <div className="grid grid-2">
           <Field label="Region" hint="For example: southafricanorth">
             <input
@@ -379,7 +387,7 @@ export default function Voice() {
           <button type="button" className="btn" onClick={() => saveIntegration('azure')} disabled={!forms.azure.region || !(forms.azure.apiKey || integrations.azure?.configured)}>
             Save Azure voice
           </button>
-          <button type="button" className="btn" onClick={previewVoice} disabled={!integrations.azure?.configured || muted}>
+          <button type="button" className="btn" onClick={previewVoice} disabled={!azureReady || muted}>
             <PlayIcon size={14} /> Test Azure voice
           </button>
         </div>
