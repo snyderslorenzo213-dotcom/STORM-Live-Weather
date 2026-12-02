@@ -24,32 +24,43 @@ class SceneView @JvmOverloads constructor(
     private val renderer = SceneRenderer()
     private val fx = SceneRenderer.Fx()
     private var scene: SceneRenderer.Built? = null
+    private var previous: SceneRenderer.Built? = null
+    private var fadeStart = 0L
+    private var fadeMs = 0L
     private var generation = 0
     private var location: StormLocation? = null
     private var mood: Mood = Mood.CLEAR
     private var time: TimeMode = TimeMode.DAY
     private var battery = false
     private var animate = true
+    private var fps = 60
     private var startNs = System.nanoTime()
     private var lastNs = startNs
 
     private val tick = object : Runnable {
         override fun run() {
             invalidate()
-            postDelayed(this, if (battery) 33L else 16L)
+            postDelayed(this, (1000L / fps).coerceAtLeast(16L))
         }
     }
 
-    fun configure(location: StormLocation, mood: Mood, time: TimeMode, battery: Boolean, animate: Boolean) {
+    fun configure(
+        location: StormLocation,
+        mood: Mood,
+        time: TimeMode,
+        battery: Boolean,
+        animate: Boolean,
+        fps: Int = 60,
+    ) {
         val changed = this.location?.id != location.id || this.mood != mood || this.time != time ||
-            this.battery != battery || this.animate != animate || scene == null
+            this.battery != battery || scene == null
         this.location = location
         this.mood = mood
         this.time = time
         this.battery = battery
         this.animate = animate
-        if (!changed) return
-        rebuild()
+        this.fps = fps.coerceIn(15, 60)
+        if (changed) rebuild()
         removeCallbacks(tick)
         if (animate && isAttachedToWindow) post(tick)
     }
@@ -86,8 +97,17 @@ class SceneView @JvmOverloads constructor(
             }
             post {
                 if (gen == generation) {
-                    scene?.let { recycle(it) }
+                    val old = scene
                     scene = built
+                    if (old != null && built != null) {
+                        // Crossfade from the old weather scene instead of a hard cut.
+                        previous?.let { recycle(it) }
+                        previous = old
+                        fadeStart = System.currentTimeMillis()
+                        fadeMs = 900L
+                    } else {
+                        old?.let { recycle(it) }
+                    }
                     invalidate()
                 } else {
                     built?.let { recycle(it) }
@@ -112,6 +132,32 @@ class SceneView @JvmOverloads constructor(
         val t = if (animate) (now - startNs) / 1_000_000_000f else 1.6f
         val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
         lastNs = now
+
+        val prev = previous
+        if (prev != null && fadeMs > 0L) {
+            val p = ((System.currentTimeMillis() - fadeStart).toFloat() / fadeMs).coerceIn(0f, 1f)
+
+            canvas.save()
+            canvas.scale(width.toFloat() / prev.width, height.toFloat() / prev.height)
+            renderer.draw(canvas, prev, t, fx, dt)
+            canvas.restore()
+
+            val alpha = ((1f - p) * (1f - p) * 255f).toInt().coerceIn(0, 255)
+            canvas.save()
+            canvas.scale(width.toFloat() / built.width, height.toFloat() / built.height)
+            val layer = canvas.saveLayerAlpha(0f, 0f, built.width.toFloat(), built.height.toFloat(), alpha)
+            renderer.draw(canvas, built, t, fx, dt)
+            canvas.restoreToCount(layer)
+            canvas.restore()
+
+            if (p >= 1f) {
+                recycle(prev)
+                previous = null
+                fadeMs = 0L
+            }
+            return
+        }
+
         canvas.save()
         canvas.scale(width.toFloat() / built.width, height.toFloat() / built.height)
         renderer.draw(canvas, built, t, fx, dt)
@@ -127,10 +173,11 @@ fun SceneCanvas(
     battery: Boolean,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    fps: Int = 60,
 ) {
     AndroidView(
         modifier = modifier,
         factory = { context -> SceneView(context) },
-        update = { view -> view.configure(location, mood, time, battery, animate) },
+        update = { view -> view.configure(location, mood, time, battery, animate, fps) },
     )
 }

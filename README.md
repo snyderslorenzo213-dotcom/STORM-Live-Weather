@@ -29,15 +29,22 @@ provinces, that animate on the home screen and follow the real weather.
 **What it does**
 
 - **Set as wallpaper** — the app opens Android's own live-wallpaper preview first; nothing is
-  applied until the user confirms. Home screen, plus home-and-lock where the device supports it.
-  Where a device cannot run a live wallpaper on the lock screen, STORM offers a still frame of
-  the same scene for the lock screen instead.
+  applied until the user confirms. The animated scene runs on the **home screen**. Android has
+  no standard live-wallpaper slot for the lock screen alone, so STORM sets a matching still
+  frame there on Android 7+. The preview screen shows whether STORM is actually the current
+  wallpaper, so an in-app preview is never mistaken for an applied one.
+  Details: [NATIVE_ANDROID.md](NATIVE_ANDROID.md).
 - **Live or manual** — *Auto live weather* drives the scene from the actual forecast for the
   chosen town (rain when it rains, storm clouds and lightning when there is a thunderstorm,
   clear mountain light when it is clear). *Manual* lets the user pin any scene and any time of
   day. A scene is only ever labelled "live" when it is showing real, current conditions.
-- **Battery saving** — 30 fps instead of 60, lighter particles and a lower render scale. The
-  wallpaper stops rendering entirely when it is not visible.
+- **Quality profiles** — Ultra (60 fps), Balanced (45 fps) and Battery (30 fps, lighter
+  particles). Scenes are always baked at the surface's native resolution, so no profile
+  upscales. The wallpaper stops rendering entirely when it is not visible.
+- **Weather-responsive ambience** — rain, thunder, wind, ocean, birds and night crickets are
+  synthesised on the device and matched to the scene, with per-source toggles and volumes under
+  one master mute, plus manual previews. Android gives wallpaper services no dependable audio
+  focus, so ambience plays in the STORM preview rather than the wallpaper.
 - **Portrait by nature** — every scene is drawn for the screen it runs on, so it fills a phone
   in portrait and a 4K display at 3840 × 2160 without cropping or upscaling.
 

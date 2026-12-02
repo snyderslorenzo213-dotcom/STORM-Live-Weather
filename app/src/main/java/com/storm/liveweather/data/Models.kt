@@ -40,6 +40,40 @@ enum class Mood(
     }
 }
 
+/**
+ * Performance profiles. They trade frame rate and particle density for battery
+ * life; the scene is always baked at native resolution, so no profile upscales.
+ */
+enum class Quality(
+    val id: String,
+    val label: String,
+    val description: String,
+    val fps: Int,
+    val lightParticles: Boolean,
+) {
+    ULTRA("ultra", "Ultra", "Native resolution, 60 fps, full detail.", 60, false),
+    BALANCED("balanced", "Balanced", "Native resolution, 45 fps, full detail.", 45, false),
+    BATTERY("battery", "Battery", "30 fps and lighter particles, for long days.", 30, true);
+
+    companion object {
+        fun fromId(id: String?): Quality = values().firstOrNull { it.id == id } ?: ULTRA
+    }
+}
+
+/** Ambience sources, each with its own toggle and volume under one master mute. */
+enum class SoundBus(val id: String, val label: String, val hint: String) {
+    RAIN("rain", "Rain", "Steady rainfall and fine drips"),
+    THUNDER("thunder", "Thunder", "Distant rumbles and close cracks"),
+    WIND("wind", "Wind", "Breeze through grass and trees"),
+    OCEAN("ocean", "Ocean", "Swell breaking on the shoreline"),
+    BIRDS("birds", "Birds", "Daytime birdsong on clear days"),
+    NIGHT("night", "Night", "Crickets after dark");
+
+    companion object {
+        fun fromId(id: String?): SoundBus = values().firstOrNull { it.id == id } ?: RAIN
+    }
+}
+
 enum class TimeMode {
     AUTO, DAY, DUSK, NIGHT;
 

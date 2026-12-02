@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,8 @@ import kotlin.math.roundToInt
 fun HomeScreen(state: StormState, onOpenLocations: () -> Unit, onOpenPreview: () -> Unit) {
     val scope = rememberCoroutineScope()
     val location = state.location
+
+    LaunchedEffect(state.mood, state.time, state.weather) { state.syncSound() }
 
     Column(
         modifier = Modifier
@@ -66,6 +69,7 @@ fun HomeScreen(state: StormState, onOpenLocations: () -> Unit, onOpenPreview: ()
                 time = state.time,
                 battery = state.battery,
                 modifier = Modifier.fillMaxSize(),
+                fps = state.quality.fps,
             )
             Box(
                 Modifier.fillMaxSize().background(
@@ -177,12 +181,11 @@ fun HomeScreen(state: StormState, onOpenLocations: () -> Unit, onOpenPreview: ()
 
             Divider()
 
-            StormSwitchRow(
-                title = "Battery saving",
-                subtitle = "30 fps, lighter particles and a lower render scale.",
-                checked = state.battery,
-                onCheckedChange = state::setBatterySaver,
-            )
+            QualityPanel(state)
+
+            Divider()
+
+            AmbientSoundPanel(state)
 
             Divider()
 

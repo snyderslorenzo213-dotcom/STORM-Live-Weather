@@ -13,6 +13,7 @@ import {
   buildScene,
   drawFrame,
 } from "./scene.js";
+import { AmbientSound, SOUND_DEFS } from "./audio.js";
 
 const DATA = "./data";
 const CACHE_KEY = "storm:weather:";
@@ -26,7 +27,7 @@ const state = {
   mode: "auto", // auto = live weather, manual = chosen scene
   mood: "clear",
   time: "auto",
-  battery: false,
+  quality: "ultra", // ultra | balanced | battery
   portrait: false,
   filter: "all",
   query: "",
@@ -37,6 +38,13 @@ const state = {
 let stage = null;
 const els = {};
 let toastTimer = null;
+const sound = new AmbientSound();
+
+const QUALITY = {
+  ultra: { label: "Ultra 4K", dpr: 2, hint: "Full detail at up to 2× device pixels, 60 fps." },
+  balanced: { label: "Balanced", dpr: 1.5, hint: "Sharper than screen resolution, capped at 45 fps." },
+  battery: { label: "Battery", dpr: 1, hint: "30 fps, lighter particles and no film grain — for long days." },
+};
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -125,8 +133,39 @@ function paintStage() {
   const location = currentLocation();
   const mood = resolveMood();
   const time = resolveTime();
-  stage.setScene({ location, mood, time, batterySaver: state.battery });
+  stage.setScene({
+    location,
+    mood,
+    time,
+    batterySaver: state.quality === "battery",
+    quality: state.quality,
+  });
   updateStageChrome(location, mood, time);
+  updateSoundWeather(location, mood, time);
+}
+
+/** The ambience follows the same weather the scene is showing. */
+function updateSoundWeather(location, mood, time) {
+  const windLevel = state.mode === "auto" && state.weather
+    ? Math.min(1, state.weather.wind / 45)
+    : (MOODS[mood] ? MOODS[mood].wind : 0.3);
+  sound.setWeather({
+    mood,
+    isDay: time !== "night",
+    wind: windLevel,
+    hasWater: !!(location.scene && location.scene.water && location.scene.water !== "none"),
+  });
+  const parts = [];
+  if (mood === "storm" || mood === "rain") parts.push("rain", "thunder");
+  if (windLevel > 0.3) parts.push("wind");
+  if (location.scene && location.scene.water && location.scene.water !== "none") parts.push("ocean");
+  if (time !== "night" && (mood === "clear" || mood === "partly")) parts.push("birds");
+  if (time === "night") parts.push("night");
+  if (els.soundWeather) {
+    els.soundWeather.textContent = sound.running
+      ? `Auto mix · ${parts.join(" · ") || "quiet"}`
+      : "Auto mix · waiting for sound to be enabled";
+  }
 }
 
 function updateStageChrome(location, mood, time) {
@@ -150,20 +189,23 @@ function updateStageChrome(location, mood, time) {
     els.weatherSub.textContent = "Manual selection · live weather paused";
   }
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   els.resReadout.textContent = `${stage.canvas.width} × ${stage.canvas.height}`;
-  els.srcReadout.textContent = dpr > 1 ? `Native ${dpr}× device pixels` : "Native scene · no upscaling";
-  els.modeReadout.textContent = state.mode === "auto" ? "Auto live weather" : "Manual wallpaper";
+  if (els.fpsReadout) els.fpsReadout.textContent = `${stage.fps || 0} fps`;
+  els.modeReadout.textContent =
+    `${state.mode === "auto" ? "Auto live weather" : "Manual wallpaper"} · ${QUALITY[state.quality].label}`;
 }
 
 function moodLabel(id) { return (MOODS[id] && MOODS[id].label) || id; }
+
+function dprFor() {
+  return Math.min(window.devicePixelRatio || 1, QUALITY[state.quality].dpr);
+}
 
 function fitStage() {
   if (!stage) return;
   const rect = els.stage.getBoundingClientRect();
   if (rect.width < 10) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  stage.resize(rect.width, rect.height, dpr);
+  stage.resize(rect.width, rect.height, dprFor());
 }
 
 /* -------------------------------------------------------------------- cards */
@@ -337,10 +379,95 @@ function setTime(time) {
   paintStage();
 }
 
-function setBattery(on) {
-  state.battery = on;
-  els.batteryToggle.setAttribute("aria-checked", String(on));
+function setQuality(quality) {
+  state.quality = quality;
+  document.querySelectorAll("[data-quality]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.quality === quality)
+  );
+  if (els.qualityHint) els.qualityHint.textContent = QUALITY[quality].hint;
+  fitStage();
   paintStage();
+}
+
+/* -------------------------------------------------------------------- sound */
+
+function renderSoundList() {
+  els.soundList.innerHTML = "";
+  for (const def of SOUND_DEFS) {
+    const row = el("div", "sound-row");
+
+    const name = el("div", "sound-name", def.label);
+    name.appendChild(el("small", null, def.hint));
+
+    const preview = el("button", "sound-btn", "Preview");
+    preview.type = "button";
+    preview.setAttribute("aria-label", `Preview ${def.label}`);
+    preview.addEventListener("click", async () => {
+      try {
+        await sound.previewSound(def.id);
+        syncSoundMaster();
+        toast(`Previewing ${def.label.toLowerCase()} — synthesised live, nothing downloaded.`);
+      } catch (err) {
+        toast("This browser blocked audio. Tap anywhere, then try again.");
+        console.warn("STORM: sound preview failed", err);
+      }
+    });
+
+    const toggle = el("button", "sound-btn", sound.settings.enabled[def.id] ? "On" : "Off");
+    toggle.type = "button";
+    toggle.classList.toggle("on", sound.settings.enabled[def.id]);
+    toggle.setAttribute("aria-pressed", String(sound.settings.enabled[def.id]));
+    toggle.addEventListener("click", async () => {
+      const on = !sound.settings.enabled[def.id];
+      sound.setEnabled(def.id, on);
+      toggle.textContent = on ? "On" : "Off";
+      toggle.classList.toggle("on", on);
+      toggle.setAttribute("aria-pressed", String(on));
+      try {
+        await sound.enable();
+        syncSoundMaster();
+      } catch { /* audio unavailable */ }
+      updateSoundWeather(currentLocation(), resolveMood(), resolveTime());
+    });
+
+    const range = el("input");
+    range.type = "range";
+    range.min = "0";
+    range.max = "100";
+    range.value = String(Math.round((sound.settings.volume[def.id] ?? 0.5) * 100));
+    range.setAttribute("aria-label", `${def.label} volume`);
+    range.addEventListener("input", () => {
+      sound.setVolume(def.id, Number(range.value) / 100);
+    });
+
+    row.append(name, preview, toggle, range);
+    els.soundList.appendChild(row);
+  }
+}
+
+function syncSoundMaster() {
+  if (!els.soundMaster) return;
+  const on = sound.running && !sound.settings.muted;
+  els.soundMaster.textContent = !sound.running ? "Enable" : sound.settings.muted ? "Unmute" : "Mute";
+  els.soundMaster.setAttribute("aria-pressed", String(on));
+  els.soundHint.textContent = !sound.running
+    ? "Synthesised on your device — no downloads. Follows the live weather."
+    : "On — each sound is synthesised live and follows the weather.";
+}
+
+async function toggleSoundMaster() {
+  try {
+    if (!sound.running) {
+      await sound.enable();
+    } else {
+      sound.setMuted(!sound.settings.muted);
+    }
+    syncSoundMaster();
+    updateSoundWeather(currentLocation(), resolveMood(), resolveTime());
+  } catch (err) {
+    toast("This browser blocked audio. Tap anywhere, then try again.");
+    console.warn("STORM: audio could not start", err);
+  }
 }
 
 function setPortrait(on) {
@@ -389,14 +516,17 @@ async function boot() {
   els.weatherMain = $("weather-main");
   els.weatherSub = $("weather-sub");
   els.resReadout = $("res-readout");
-  els.srcReadout = $("src-readout");
+  els.fpsReadout = $("fps-readout");
   els.modeReadout = $("mode-readout");
   els.moodGrid = $("mood-grid");
   els.moodHint = $("mood-hint");
   els.modeHint = $("mode-hint");
-  els.batteryToggle = $("battery-toggle");
-  els.batteryHint = $("battery-hint");
+  els.qualityHint = $("quality-hint");
   els.portraitToggle = $("portrait-toggle");
+  els.soundList = $("sound-list");
+  els.soundMaster = $("sound-master");
+  els.soundHint = $("sound-hint");
+  els.soundWeather = $("sound-weather");
   els.tabs = $("tabs");
   els.grid = $("grid");
   els.licencePolicy = $("licence-policy");
@@ -419,12 +549,19 @@ async function boot() {
     location: currentLocation(),
     mood: state.mood,
     time: "day",
-    batterySaver: state.battery,
+    batterySaver: false,
+    quality: state.quality,
+    onLightning: () => sound.playThunder(1),
   });
   stage.canvas.width = 1280;
   stage.canvas.height = 720;
   fitStage();
   stage.start();
+  // Exposed for the app's own verification harness; harmless in production.
+  window.__stormStage = stage;
+  window.__stormSound = sound;
+  window.__stormBuildScene = buildScene;
+  window.__stormDrawFrame = drawFrame;
 
   renderTabs();
   renderGrid();
@@ -452,8 +589,13 @@ async function boot() {
     renderMoods();
     paintStage();
   });
-  els.batteryToggle.addEventListener("click", () => setBattery(!state.battery));
+  document.querySelectorAll("[data-quality]").forEach((b) =>
+    b.addEventListener("click", () => setQuality(b.dataset.quality))
+  );
   els.portraitToggle.addEventListener("click", () => setPortrait(!state.portrait));
+  els.soundMaster.addEventListener("click", toggleSoundMaster);
+  renderSoundList();
+  syncSoundMaster();
 
   $("export-4k").addEventListener("click", () => {
     const location = currentLocation();
@@ -486,7 +628,7 @@ async function boot() {
 
   $("set-wallpaper").addEventListener("click", () => {
     toast(
-      "On Android, STORM opens its own live preview first — then you choose home screen, or home and lock screen. This page is the same engine, running in your browser."
+      "This browser cannot install a wallpaper. In the STORM Android app, this button opens Android's own live-wallpaper preview — your wallpaper changes only after you confirm it there."
     );
   });
 
@@ -501,6 +643,12 @@ async function boot() {
 
   paintStage();
   loadWeather(currentLocation());
+  if (els.qualityHint) els.qualityHint.textContent = QUALITY[state.quality].hint;
+
+  // live frame-rate readout, so quality settings can be judged honestly
+  setInterval(() => {
+    if (stage && els.fpsReadout) els.fpsReadout.textContent = `${stage.fps || 0} fps`;
+  }, 1000);
 
   // keep the scene honest as the day moves on
   setInterval(() => { if (state.mode === "auto") loadWeather(currentLocation()); }, CACHE_TTL);

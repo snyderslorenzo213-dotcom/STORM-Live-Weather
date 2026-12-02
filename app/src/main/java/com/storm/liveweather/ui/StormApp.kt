@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 
 private enum class Screen { HOME, LOCATIONS, PREVIEW }
 
@@ -26,6 +30,23 @@ fun StormApp() {
 
     LaunchedEffect(Unit) { state.refresh(scope) }
     LaunchedEffect(state.locationId, state.mode) { state.refresh(scope) }
+    LaunchedEffect(state.mood, state.time, state.weather) { state.syncSound() }
+
+    val lifecycleOwner = context as? LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> state.startSound()
+                Lifecycle.Event.ON_PAUSE -> state.stopSound()
+                else -> Unit
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose {
+            lifecycleOwner?.lifecycle?.removeObserver(observer)
+            state.stopSound()
+        }
+    }
 
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
 

@@ -1,7 +1,7 @@
 {
-  "version": 1,
-  "updated": "2026-11-29",
-  "policy": "Every visual in STORM is original artwork created for this app. Scenes are drawn procedurally from our own palettes, terrain profiles and weather models at the device's native resolution, so there is no stock photography, no third-party imagery, no watermark and no upscaled material anywhere in the collection. Nothing in STORM is sold: every location, scene and animation is free for every user.",
+  "version": 2,
+  "updated": "2026-12-03",
+  "policy": "Every visual and every sound in STORM is original work created for this app. Scenes are drawn procedurally from our own palettes, terrain profiles and weather models at the device's native resolution, so there is no stock photography, no third-party imagery, no watermark and no upscaled material anywhere in the collection. Ambience is synthesised on the device from filtered noise and oscillators, so no recordings or samples ship with the app. Nothing in STORM is sold: every location, scene, animation and sound is free for every user.",
   "assets": [
     {
       "id": "storm-scene-engine",
@@ -15,21 +15,35 @@
       "proof": "Procedural renderer in this repository \u2014 no external image files are shipped"
     },
     {
+      "id": "storm-ambient-sound",
+      "name": "STORM procedural weather ambience",
+      "type": "generated-audio",
+      "source": "Original synthesis in this repository (preview-web/audio.js and app/src/main/java/com/storm/liveweather/audio)",
+      "creator": "STORM Live Weather",
+      "licence": "Proprietary \u2014 owned by STORM, free for every STORM user",
+      "permittedUse": "In-app ambience and in-app previews",
+      "redistribution": "Free, unlimited, non-commercial in-app use; no third-party redistribution",
+      "proof": "Synthesised at runtime from filtered noise and oscillators \u2014 no audio files are shipped"
+    },
+    {
       "id": "open-meteo",
       "name": "Open-Meteo weather forecasts",
       "type": "data",
       "source": "https://open-meteo.com/",
       "creator": "Open-Meteo (Patrick Zippenfenig)",
       "licence": "CC BY 4.0 \u2014 free for non-commercial use, attribution required",
-      "permittedUse": "Live weather conditions that drive the wallpaper scenes",
+      "permittedUse": "Live weather conditions that drive the wallpaper scenes and ambience",
       "redistribution": "Attribution shown in-app and in the wallpaper settings screen",
       "proof": "https://open-meteo.com/en/license"
     }
   ],
   "thirdPartyImages": [],
+  "thirdPartyAudio": [],
   "notes": [
     "No stock photography, no watermarked previews and no upscaled images are used.",
     "Scenes render at the device's native resolution and up to 4K UHD (3840 x 2160) where the display supports it.",
-    "If commissioned photography or video is added later it must be recorded here with source, creator, licence and permitted use before it ships."
+    "Ambient sound is synthesised on the device; no recordings, samples or third-party audio are used.",
+    "Live wallpaper animation is supported on the Android home screen. Android has no standard live-wallpaper API for the lock screen alone; STORM sets a matching still frame there on Android 7+.",
+    "If commissioned photography, video or audio is added later it must be recorded here with source, creator, licence and permitted use before it ships."
   ]
 }

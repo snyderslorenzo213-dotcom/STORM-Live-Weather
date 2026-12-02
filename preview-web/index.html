@@ -51,7 +51,7 @@
 
       <div class="stage-meta">
         <div class="meta-item"><span>Rendering</span><strong id="res-readout">—</strong></div>
-        <div class="meta-item"><span>Source</span><strong id="src-readout">Native scene · no upscaling</strong></div>
+        <div class="meta-item"><span>Live</span><strong id="fps-readout">— fps</strong></div>
         <div class="meta-item"><span>4K UHD export</span><strong>3840 × 2160</strong></div>
         <div class="meta-item"><span>Mode</span><strong id="mode-readout">Auto live weather</strong></div>
       </div>
@@ -84,12 +84,14 @@
         </div>
       </div>
 
-      <div class="control-block row">
-        <div>
-          <p class="label">Battery saving</p>
-          <p class="hint" id="battery-hint">30 fps, lighter particles, lower render scale.</p>
+      <div class="control-block">
+        <p class="label">Performance &amp; battery</p>
+        <div class="segmented small" role="group" aria-label="Performance quality">
+          <button type="button" class="seg active" data-quality="ultra">Ultra 4K</button>
+          <button type="button" class="seg" data-quality="balanced">Balanced</button>
+          <button type="button" class="seg" data-quality="battery">Battery</button>
         </div>
-        <button type="button" class="switch" id="battery-toggle" role="switch" aria-checked="false"><span></span></button>
+        <p class="hint" id="quality-hint">Full detail at up to 2× device pixels, 60 fps.</p>
       </div>
 
       <div class="control-block row">
@@ -100,10 +102,60 @@
         <button type="button" class="switch" id="portrait-toggle" role="switch" aria-checked="false"><span></span></button>
       </div>
 
+      <div class="control-block sound-block">
+        <div class="sound-head">
+          <p class="label">Ambient sound</p>
+          <button type="button" class="sound-master" id="sound-master" aria-pressed="false">Enable</button>
+        </div>
+        <p class="hint" id="sound-hint">Synthesised on your device — no downloads. Follows the live weather.</p>
+        <div class="sound-list" id="sound-list"></div>
+        <p class="hint tiny" id="sound-weather">Auto mix · waiting for sound to be enabled</p>
+      </div>
+
+      <div class="wallpaper-status" id="wallpaper-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div>
+          <strong>Browser preview only</strong>
+          <p>Nothing has been applied to a phone from this page. On Android, STORM opens the system live-wallpaper preview and only changes your wallpaper when you confirm it there.</p>
+        </div>
+      </div>
+
       <button type="button" class="cta" id="set-wallpaper">Set as Android wallpaper</button>
       <button type="button" class="cta secondary" id="export-4k">Export this scene at 4K UHD</button>
-      <p class="hint tiny" id="cta-note">Opens STORM's built-in preview, then applies to the home screen — or home and lock screen where the device supports it.</p>
+      <p class="hint tiny" id="cta-note">This browser cannot install a wallpaper. Use the STORM Android app to apply the animated scene to your home screen.</p>
     </aside>
+  </section>
+
+  <!-- ------------------------------------------------------------ on device -->
+  <section id="on-device" class="on-device">
+    <div class="section-head">
+      <div>
+        <h2>Preview here, live wallpaper on Android</h2>
+        <p class="section-sub">What this page can do, and what only the Android app can do.</p>
+      </div>
+    </div>
+    <div class="device-grid">
+      <article class="device-card">
+        <span class="device-tag live">Works in this browser</span>
+        <h3>Animated preview &amp; 4K export</h3>
+        <p>Every scene animates live here at native resolution, follows the real forecast and exports as a 3840 × 2160 frame. Ambient sound is synthesised in the browser.</p>
+      </article>
+      <article class="device-card">
+        <span class="device-tag native">Needs the Android app</span>
+        <h3>Home-screen live wallpaper</h3>
+        <p>Android 4.4+ runs the same engine inside a live-wallpaper service; STORM supports Android 7.0–15. STORM opens the system preview, and the wallpaper changes only after you confirm it there.</p>
+      </article>
+      <article class="device-card">
+        <span class="device-tag partial">Device dependent</span>
+        <h3>Lock-screen wallpaper</h3>
+        <p>Android has no standard live-wallpaper API for the lock screen alone. STORM sets a matching still frame on Android 7+; a live scene on the lock screen depends on the manufacturer — Huawei EMUI shows a still image.</p>
+      </article>
+      <article class="device-card">
+        <span class="device-tag native">Native only</span>
+        <h3>Battery &amp; Huawei tuning</h3>
+        <p>The app offers Ultra, Balanced and Battery quality, pauses rendering while the wallpaper is hidden and caches weather. EMUI battery optimisation can still pause live wallpapers — exclude STORM from optimisation for an always-live home screen.</p>
+      </article>
+    </div>
   </section>
 
   <!-- ----------------------------------------------------------- collection -->

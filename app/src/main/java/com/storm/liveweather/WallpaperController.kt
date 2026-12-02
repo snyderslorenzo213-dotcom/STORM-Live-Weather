@@ -43,6 +43,16 @@ object WallpaperController {
     fun supportsLockScreenStill(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
 
     /**
+     * True only when STORM's own live wallpaper is the one Android is currently
+     * showing. A preview inside the app is never counted as applied.
+     */
+    fun isApplied(context: Context): Boolean = try {
+        WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
      * Live wallpapers cannot be assigned to the lock screen alone on most devices,
      * so STORM sets a still frame of the same scene there — same artwork, no charge.
      */

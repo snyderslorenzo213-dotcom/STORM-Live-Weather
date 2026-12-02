@@ -10,18 +10,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.storm.liveweather.WallpaperController
 import com.storm.liveweather.data.Mood
 import com.storm.liveweather.data.StormPrefs
@@ -29,6 +41,16 @@ import com.storm.liveweather.data.StormPrefs
 @Composable
 fun PreviewScreen(state: StormState, onBack: () -> Unit) {
     val context = LocalContext.current
+    var applied by remember { mutableStateOf(WallpaperController.isApplied(context)) }
+    val lifecycleOwner = context as? LifecycleOwner
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) applied = WallpaperController.isApplied(context)
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -38,6 +60,7 @@ fun PreviewScreen(state: StormState, onBack: () -> Unit) {
                 time = state.time,
                 battery = state.battery,
                 modifier = Modifier.fillMaxSize(),
+                fps = state.quality.fps,
             )
             Box(
                 Modifier.fillMaxSize().background(
@@ -117,15 +140,32 @@ fun PreviewScreen(state: StormState, onBack: () -> Unit) {
                 }
             }
 
-            StormSwitchRow(
-                title = "Battery saving",
-                subtitle = "30 fps and a lighter scene, for long days off the charger.",
-                checked = state.battery,
-                onCheckedChange = state::setBatterySaver,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (applied) Color(0xFF62E6A5) else Color(0xFFF2B46B))
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (applied) {
+                        "STORM is your live wallpaper"
+                    } else {
+                        "Preview only — not applied to your home screen yet"
+                    },
+                    color = if (applied) Color(0xFFBFF0D5) else Color(0xFFFFE6C4),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+
+            QualityPanel(state)
+
+            AmbientSoundPanel(state)
 
             Text(
-                "Android shows its own preview before a live wallpaper is applied — nothing changes until you confirm. Live weather drives the scene in auto mode.",
+                "Android opens its own preview first; nothing changes until you tap Set wallpaper there. Live wallpapers run on the home screen — the lock screen gets a matching still frame on Android 7+.",
                 color = StormMuted,
                 fontSize = 11.sp,
                 lineHeight = 15.sp,

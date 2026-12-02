@@ -8,6 +8,7 @@ import android.os.Looper
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import com.storm.liveweather.data.Mood
+import com.storm.liveweather.data.Quality
 import com.storm.liveweather.data.SceneCatalog
 import com.storm.liveweather.data.SceneState
 import com.storm.liveweather.data.StormLocation
@@ -42,11 +43,15 @@ class StormWallpaperService : WallpaperService() {
         private val prefs: StormPrefs by lazy { StormPrefs.of(this@StormWallpaperService) }
 
         private var built: SceneRenderer.Built? = null
+        private var previous: SceneRenderer.Built? = null
+        private var fadeStart = 0L
+        private var fadeMs = 0L
         private var generation = 0
         private var location: StormLocation? = null
         private var mood: Mood = Mood.CLEAR
         private var time: TimeMode = TimeMode.DAY
         private var battery = false
+        private var fps = 60
         private var visible = false
         private var width = 0
         private var height = 0
@@ -57,10 +62,12 @@ class StormWallpaperService : WallpaperService() {
         private val prefListener =
             SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> applySettings(force = true) }
 
+        private fun frameDelay(): Long = (1000L / fps).coerceAtLeast(16L)
+
         private val frame = object : Runnable {
             override fun run() {
                 drawFrame()
-                handler.postDelayed(this, if (battery) FRAME_MS_BATTERY else FRAME_MS)
+                handler.postDelayed(this, frameDelay())
             }
         }
 
@@ -89,7 +96,7 @@ class StormWallpaperService : WallpaperService() {
                 lastNs = startNs
                 applySettings(force = built == null)
                 drawFrame()
-                handler.postDelayed(frame, if (battery) FRAME_MS_BATTERY else FRAME_MS)
+                handler.postDelayed(frame, frameDelay())
                 maybeRefreshWeather()
             }
         }
@@ -113,13 +120,15 @@ class StormWallpaperService : WallpaperService() {
             val cached = WeatherRepository.cachedOrStale(this@StormWallpaperService, loc)
             val newMood = SceneState.mood(prefs.mode, prefs.mood, cached)
             val newTime = SceneState.time(prefs.mode, prefs.timeMode, cached)
-            val newBattery = prefs.batterySaver
+            val quality = Quality.fromId(prefs.quality)
+            val newBattery = quality.lightParticles
 
             val changed = force || location?.id != loc.id || mood != newMood || time != newTime || battery != newBattery
             location = loc
             mood = newMood
             time = newTime
             battery = newBattery
+            fps = quality.fps
             if (changed) rebuild(loc, newMood, newTime, newBattery)
         }
 
@@ -146,8 +155,17 @@ class StormWallpaperService : WallpaperService() {
                         next?.let { recycle(it) }
                         return@post
                     }
-                    built?.let { recycle(it) }
+                    val old = built
                     built = next
+                    if (old != null && next != null) {
+                        // Dissolve between weather states instead of cutting.
+                        previous?.let { recycle(it) }
+                        previous = old
+                        fadeStart = System.currentTimeMillis()
+                        fadeMs = 900L
+                    } else {
+                        old?.let { recycle(it) }
+                    }
                     fx.seed(java.util.Random(System.nanoTime()))
                     drawFrame()
                 }
@@ -174,8 +192,32 @@ class StormWallpaperService : WallpaperService() {
                     holder.lockCanvas()
                 }
                 if (canvas != null) {
-                    canvas.scale(width.toFloat() / scene.width, height.toFloat() / scene.height)
-                    renderer.draw(canvas, scene, t, fx, dt)
+                    val prev = previous
+                    if (prev != null && fadeMs > 0L) {
+                        val p = ((System.currentTimeMillis() - fadeStart).toFloat() / fadeMs).coerceIn(0f, 1f)
+
+                        canvas.save()
+                        canvas.scale(width.toFloat() / prev.width, height.toFloat() / prev.height)
+                        renderer.draw(canvas, prev, t, fx, dt)
+                        canvas.restore()
+
+                        val alpha = ((1f - p) * (1f - p) * 255f).toInt().coerceIn(0, 255)
+                        canvas.save()
+                        canvas.scale(width.toFloat() / scene.width, height.toFloat() / scene.height)
+                        val layer = canvas.saveLayerAlpha(0f, 0f, scene.width.toFloat(), scene.height.toFloat(), alpha)
+                        renderer.draw(canvas, scene, t, fx, dt)
+                        canvas.restoreToCount(layer)
+                        canvas.restore()
+
+                        if (p >= 1f) {
+                            recycle(prev)
+                            previous = null
+                            fadeMs = 0L
+                        }
+                    } else {
+                        canvas.scale(width.toFloat() / scene.width, height.toFloat() / scene.height)
+                        renderer.draw(canvas, scene, t, fx, dt)
+                    }
                 }
             } catch (e: Throwable) {
                 // A surface can vanish mid-frame while the wallpaper is being swapped.
@@ -208,6 +250,9 @@ class StormWallpaperService : WallpaperService() {
         private fun releaseScene() {
             built?.let { recycle(it) }
             built = null
+            previous?.let { recycle(it) }
+            previous = null
+            fadeMs = 0L
         }
 
         private fun recycle(scene: SceneRenderer.Built) {

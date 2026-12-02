@@ -9,13 +9,13 @@
  */
 
 export const MOODS = {
-  clear: { label: "Clear", cover: 0.10, rain: 0, wind: 0.22, sun: 1.0, dark: 0.0 },
-  partly: { label: "Partly cloudy", cover: 0.40, rain: 0, wind: 0.38, sun: 0.8, dark: 0.05 },
-  cloudy: { label: "Cloudy", cover: 0.86, rain: 0, wind: 0.5, sun: 0.14, dark: 0.16 },
-  rain: { label: "Rain", cover: 0.96, rain: 0.62, wind: 0.55, sun: 0, dark: 0.28 },
-  storm: { label: "Thunderstorm", cover: 1.0, rain: 1.0, wind: 0.95, sun: 0, dark: 0.44 },
-  windy: { label: "Windy", cover: 0.5, rain: 0, wind: 1.0, sun: 0.72, dark: 0.05 },
-  fog: { label: "Fog", cover: 0.72, rain: 0, wind: 0.15, sun: 0.24, dark: 0.1 },
+  clear: { label: "Clear", cover: 0.08, rain: 0, wind: 0.22, sun: 1.0, dark: 0.0, mist: 0.0 },
+  partly: { label: "Partly cloudy", cover: 0.4, rain: 0, wind: 0.38, sun: 0.8, dark: 0.05, mist: 0.05 },
+  cloudy: { label: "Cloudy", cover: 0.88, rain: 0, wind: 0.5, sun: 0.14, dark: 0.16, mist: 0.14 },
+  rain: { label: "Rain", cover: 0.97, rain: 0.62, wind: 0.55, sun: 0, dark: 0.28, mist: 0.3 },
+  storm: { label: "Thunderstorm", cover: 1.0, rain: 1.0, wind: 0.95, sun: 0, dark: 0.44, mist: 0.42 },
+  windy: { label: "Windy", cover: 0.5, rain: 0, wind: 1.0, sun: 0.72, dark: 0.05, mist: 0.04 },
+  fog: { label: "Fog", cover: 0.72, rain: 0, wind: 0.15, sun: 0.24, dark: 0.1, mist: 1.0 },
 };
 
 export const MOOD_ORDER = ["clear", "partly", "cloudy", "rain", "storm", "windy", "fog"];
@@ -177,9 +177,10 @@ function mountainRange(ctx, rand, w, baseY, height, bottom, fill, peaks) {
 
 /* ------------------------------------------------------------------- build */
 
-export function buildScene({ location, mood = "clear", time = "day", width, height, batterySaver = false, seedSalt = "" }) {
+export function buildScene({ location, mood = "clear", time = "day", width, height, batterySaver = false, quality = "ultra", seedSalt = "" }) {
   const w = Math.max(64, Math.round(width));
   const h = Math.max(64, Math.round(height));
+  const q = batterySaver ? "battery" : quality;
   const pal = location.palette;
   const m = MOODS[mood] || MOODS.clear;
   const night = time === "night";
@@ -214,6 +215,14 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
   s.fillStyle = haze;
   s.fillRect(0, horizon - h * 0.3, w, h * 0.32);
 
+  // Sun-side wash: the sky is brighter toward the sun and deeper away from it.
+  const side = s.createLinearGradient(0, 0, w, 0);
+  side.addColorStop(0, rgba(skyStops[0], 0.12));
+  side.addColorStop(clamp(sunX, 0.05, 0.95), rgba(hazeTint, night ? 0.04 : dusk ? 0.28 : 0.16));
+  side.addColorStop(1, rgba(skyStops[0], 0.08));
+  s.fillStyle = side;
+  s.fillRect(0, 0, w, horizon);
+
   if (night) {
     // stars + a soft galactic band
     const band = s.createLinearGradient(w * 0.1, h * 0.05, w * 0.9, horizon);
@@ -238,19 +247,25 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
   // sun or moon with glow
   const cx = sunX * w;
   const cy = sunY * h;
-  const bodyR = Math.min(w, h) * (night ? 0.045 : 0.055);
-  const glowR = Math.min(w, h) * 0.42;
+  const bodyR = Math.min(w, h) * (night ? 0.038 : 0.028);
+  const glowR = Math.min(w, h) * 0.5;
   const sunStrength = m.sun * (night ? 0.85 : 1);
   if (sunStrength > 0.03) {
     const glow = s.createRadialGradient(cx, cy, 0, cx, cy, glowR);
-    glow.addColorStop(0, rgba(night ? pal.moon : pal.sun, (night ? 0.5 : 0.42) * sunStrength));
-    glow.addColorStop(0.25, rgba(pal.accent, (dusk || night ? 0.22 : 0.1) * sunStrength));
+    glow.addColorStop(0, rgba(night ? pal.moon : pal.sun, (night ? 0.45 : 0.5) * sunStrength));
+    glow.addColorStop(0.12, rgba(night ? pal.moon : pal.sun, 0.24 * sunStrength));
+    glow.addColorStop(0.32, rgba(pal.accent, (dusk || night ? 0.18 : 0.08) * sunStrength));
     glow.addColorStop(1, rgba(pal.accent, 0));
     s.fillStyle = glow;
     s.fillRect(0, 0, w, h);
+    // White-hot core inside a softer disc reads as a real sun rather than a flat circle.
     s.beginPath();
-    s.arc(cx, cy, bodyR, 0, Math.PI * 2);
-    s.fillStyle = rgba(night ? pal.moon : pal.sun, 0.35 + 0.65 * sunStrength);
+    s.arc(cx, cy, bodyR * 1.35, 0, Math.PI * 2);
+    s.fillStyle = rgba(night ? pal.moon : pal.sun, 0.28 + 0.5 * sunStrength);
+    s.fill();
+    s.beginPath();
+    s.arc(cx, cy, bodyR * 0.7, 0, Math.PI * 2);
+    s.fillStyle = rgba("#ffffff", (night ? 0.5 : 0.85) * sunStrength);
     s.fill();
     if (night) {
       // maria
@@ -340,6 +355,12 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
     wg.addColorStop(1, pal.water[1]);
     t.fillStyle = wg;
     t.fillRect(0, waterTop, w, waterBottom - waterTop);
+    // the sky's own colour reflected in the first stretch of water
+    const refl = t.createLinearGradient(0, waterTop, 0, waterTop + (waterBottom - waterTop) * 0.2);
+    refl.addColorStop(0, rgba(skyStops[2], 0.42));
+    refl.addColorStop(1, rgba(skyStops[2], 0));
+    t.fillStyle = refl;
+    t.fillRect(0, waterTop, w, (waterBottom - waterTop) * 0.2);
     // bright horizon line
     t.fillStyle = rgba(mix(skyStops[2], pal.sun, 0.35), 0.55);
     t.fillRect(0, waterTop - Math.max(1, h * 0.0015), w, Math.max(1.5, h * 0.003));
@@ -382,55 +403,40 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
   if (!water || scene.terrain === "dunes" || scene.terrain === "cliffs") {
     const nearBase = water ? h * 0.94 : ground + h * 0.02;
     fillRidge(t, ridge(rand, nearBase, h * 0.03, 26, false), w, h, mix(near[0], mid[0], 0.3));
+    // Fine ground texture: stops the foreground reading as a flat vector fill.
+    if (!batterySaver) {
+      t.save();
+      t.fillStyle = rgba(mix(near[0], "#000000", 0.35), 0.2);
+      const dots = Math.round((w * h) / 2000);
+      for (let i = 0; i < dots; i++) {
+        const x = rand() * w;
+        const y = nearBase + rand() * (h - nearBase);
+        const r = 0.7 + rand() * 1.4;
+        t.fillRect(x, y, r, r);
+      }
+      t.restore();
+    }
   }
 
   // structures (silhouettes; windows light up at night)
   drawStructures(t, geo, scene, pal, rand, night, batterySaver);
 
   /* ---------------------------------------------------------- cloud layer */
-  // only the top of the sky carries cloud: 55% tall keeps the same pixels, less memory
-  const clouds = makeCanvas(w * 2, h * 0.55);
-  const c = clouds.getContext("2d");
+  // Two parallax decks built at full resolution: a high, soft veil and a lower
+  // cumulus deck whose crowns catch the sun while its bases fall into shade.
   const cover = m.cover;
-  if (cover > 0.05) {
-    const count = Math.round((batterySaver ? 6 : 11) * (0.4 + cover));
-    // Sunlit crowns over shaded bases: what makes a cloud read as volume, not a blob.
-    const lit = night ? mix("#46536e", skyStops[2], 0.3) : mix(skyStops[2], "#ffffff", 0.78 - m.dark * 0.5);
-    const shaded = night ? "#151c2a" : mix(skyStops[1], "#202a38", 0.35 + m.dark * 0.45);
-    const alpha = 0.1 + cover * 0.32;
-    for (let i = 0; i < count; i++) {
-      const bandY = h * (0.04 + rand() * (night ? 0.3 : 0.42));
-      const cx2 = rand() * w * 2;
-      const scale = (0.5 + rand() * 1.1) * (w / 1400);
-      const puffs = 7 + Math.floor(rand() * 7);
-      for (let p = 0; p < puffs; p++) {
-        const px = cx2 + (p - puffs / 2) * 90 * scale * (0.7 + rand() * 0.5);
-        const py = bandY + (rand() - 0.5) * 46 * scale;
-        const pr = (60 + rand() * 90) * scale;
-        const base = c.createRadialGradient(px, py + pr * 0.2, 0, px, py + pr * 0.2, pr);
-        base.addColorStop(0, rgba(shaded, alpha * 0.6));
-        base.addColorStop(0.6, rgba(shaded, alpha * 0.3));
-        base.addColorStop(1, rgba(shaded, 0));
-        c.fillStyle = base;
-        c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
-        const lr = pr * 0.85;
-        const crown = c.createRadialGradient(px, py - pr * 0.22, 0, px, py - pr * 0.22, lr);
-        crown.addColorStop(0, rgba(lit, alpha * 0.85));
-        crown.addColorStop(0.6, rgba(lit, alpha * 0.4));
-        crown.addColorStop(1, rgba(lit, 0));
-        c.fillStyle = crown;
-        c.fillRect(px - lr, py - lr - pr * 0.22, lr * 2, lr * 2);
-      }
-    }
-    if (m.dark > 0.25) {
-      // low storm shelf
-      const shelf = c.createLinearGradient(0, 0, 0, h * 0.3);
-      shelf.addColorStop(0, rgba("#161d2a", 0.35 * m.dark));
-      shelf.addColorStop(1, rgba("#161d2a", 0));
-      c.fillStyle = shelf;
-      c.fillRect(0, 0, w * 2, h * 0.3);
-    }
-  }
+  const cloudsFar = buildCloudLayer({
+    w, h, pal, skyStops, m, rand, night, dusk,
+    count: Math.round((batterySaver ? 3 : 5) * (0.5 + cover)),
+    heightFactor: 0.42, sizeFactor: 0.6, alphaFactor: 0.8, cirrus: true,
+  });
+  const cloudsNear = cover > 0.14
+    ? buildCloudLayer({
+        w, h, pal, skyStops, m, rand, night, dusk,
+        count: Math.round((batterySaver ? 4 : 8) * (0.4 + cover)),
+        heightFactor: 0.54, sizeFactor: 1, alphaFactor: 1, cirrus: false,
+      })
+    : null;
 
   /* ---------------------------------------------------------- foreground */
   const fg = buildForeground(scene, pal, rand, w, h, night, batterySaver);
@@ -453,6 +459,43 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
     for (let i = 0; i < n; i++) spray.push({ x: rand(), y: 0.62 + rand() * 0.2, r: 1 + rand() * 2.5, s: 0.2 + rand() * 0.6 });
   }
 
+  // Water stops where a beach or cliff foreground takes over, so live wave
+  // lines never paint over sand.
+  const waterVisibleBottom = water && (scene.terrain === "dunes" || scene.terrain === "cliffs")
+    ? h * 0.94
+    : waterBottom;
+
+  // Birds only fly in fair daylight — never invented in a storm or at night.
+  const birds = [];
+  if (!night && m.rain === 0 && m.cover < 0.6 && !batterySaver) {
+    const n = 5 + Math.floor(rand() * 4);
+    for (let i = 0; i < n; i++) {
+      birds.push({
+        x: rand(),
+        y: 0.12 + rand() * 0.3,
+        size: 0.6 + rand() * 0.9,
+        speed: 0.012 + rand() * 0.02,
+        phase: rand() * 6.28,
+        flap: 2 + rand() * 2,
+      });
+    }
+  }
+
+  // Rain splash points, kept off the sky.
+  const splashes = [];
+  if (m.rain > 0.05 && !batterySaver) {
+    const n = Math.round(26 * m.rain);
+    for (let i = 0; i < n; i++) {
+      splashes.push({
+        x: rand(),
+        y: 0.7 + rand() * 0.29,
+        phase: rand(),
+        speed: 0.5 + rand() * 0.9,
+        size: 0.5 + rand() * 1.4,
+      });
+    }
+  }
+
   const grain = makeGrain(rand);
 
   return {
@@ -464,16 +507,108 @@ export function buildScene({ location, mood = "clear", time = "day", width, heig
     mood,
     time,
     night,
+    dusk,
     batterySaver,
-    layers: { sky, land, clouds },
+    quality: q,
+    layers: { sky, land, cloudsFar, cloudsNear },
     fg,
     drops,
     spray,
-    sunColumn: { x: sunX, strength: sunStrength },
-    waterBand: { top: waterTop, bottom: waterBottom, active: water },
-    cloudSpeed: 0.004 + m.wind * 0.012,
-    lightning: { next: 2 + rand() * 6, flash: 0, bolt: null, seed: rand() },
+    birds,
+    splashes,
+    sunColumn: { x: sunX, y: sunY, strength: sunStrength },
+    waterBand: { top: waterTop, bottom: waterVisibleBottom, active: water },
+    cloudSpeedFar: 0.0025 + m.wind * 0.006,
+    cloudSpeedNear: 0.005 + m.wind * 0.014,
+    mist: m.mist,
+    lightning: { next: 2.5 + rand() * 6, flash: 0, bolt: null, seed: rand(), onStrike: null },
   };
+}
+
+/**
+ * One cloud deck, baked at full width. Puffs are drawn across both edges so the
+ * layer tiles seamlessly when two copies drift past each other.
+ */
+function buildCloudLayer({ w, h, pal, skyStops, m, rand, night, dusk, count, heightFactor, sizeFactor, alphaFactor, cirrus }) {
+  const ch = Math.max(32, Math.round(h * heightFactor));
+  const canvas = makeCanvas(w, ch);
+  const g = canvas.getContext("2d");
+  const cover = m.cover;
+  const lit = night
+    ? mix("#3d4a63", skyStops[2], 0.35)
+    : dusk
+      ? mix(pal.sun, "#ffffff", 0.5)
+      : mix(skyStops[2], "#ffffff", 0.82 - m.dark * 0.5);
+  const shaded = night
+    ? "#111826"
+    : dusk
+      ? mix(skyStops[1], "#2a2438", 0.5)
+      : mix(skyStops[1], "#202a38", 0.38 + m.dark * 0.45);
+  const alpha = (0.12 + cover * 0.3) * alphaFactor;
+  const baseScale = (w / 1400) * sizeFactor;
+
+  const puff = (px, py, pr) => {
+    for (const dx of [-w, 0, w]) {
+      const x = px + dx;
+      if (x + pr < 0 || x - pr > w) continue;
+      const base = g.createRadialGradient(x, py + pr * 0.22, 0, x, py + pr * 0.22, pr);
+      base.addColorStop(0, rgba(shaded, alpha * 0.62));
+      base.addColorStop(0.55, rgba(shaded, alpha * 0.34));
+      base.addColorStop(1, rgba(shaded, 0));
+      g.fillStyle = base;
+      g.fillRect(x - pr, py - pr * 0.8, pr * 2, pr * 2);
+
+      const lr = pr * 0.82;
+      const ly = py - pr * 0.26;
+      const crown = g.createRadialGradient(x, ly, 0, x, ly, lr);
+      crown.addColorStop(0, rgba(lit, alpha * 0.92));
+      crown.addColorStop(0.5, rgba(lit, alpha * 0.46));
+      crown.addColorStop(1, rgba(lit, 0));
+      g.fillStyle = crown;
+      g.fillRect(x - lr, ly - lr, lr * 2, lr * 2);
+    }
+  };
+
+  if (cover > 0.05) {
+    for (let i = 0; i < count; i++) {
+      const bandY = ch * (0.12 + rand() * 0.5);
+      const cx = rand() * w;
+      const scale = (0.55 + rand() * 1.0) * baseScale;
+      const puffs = 7 + Math.floor(rand() * 8);
+      for (let p = 0; p < puffs; p++) {
+        const px = cx + (p - puffs / 2) * 78 * scale * (0.7 + rand() * 0.6);
+        const py = bandY + (rand() - 0.5) * 40 * scale;
+        const pr = (52 + rand() * 86) * scale;
+        puff(px, py, pr);
+      }
+    }
+  }
+
+  // Thin cirrus streaks on clearer days: high, bright and almost weightless.
+  if (cirrus && cover < 0.65 && m.rain === 0) {
+    const streaks = 6;
+    for (let i = 0; i < streaks; i++) {
+      const y = ch * (0.08 + rand() * 0.4);
+      const x = rand() * w;
+      const len = w * (0.18 + rand() * 0.35);
+      const grad = g.createLinearGradient(x, y, x + len, y + ch * 0.02);
+      grad.addColorStop(0, rgba(lit, 0));
+      grad.addColorStop(0.45, rgba(lit, 0.1 + rand() * 0.1));
+      grad.addColorStop(1, rgba(lit, 0));
+      g.fillStyle = grad;
+      g.fillRect(x, y, len, Math.max(1.5, ch * 0.012));
+    }
+  }
+
+  // A low, dark storm shelf pressed under the cloud deck.
+  if (m.dark > 0.25) {
+    const shelf = g.createLinearGradient(0, 0, 0, ch * 0.5);
+    shelf.addColorStop(0, rgba("#141b27", 0.4 * m.dark));
+    shelf.addColorStop(1, rgba("#141b27", 0));
+    g.fillStyle = shelf;
+    g.fillRect(0, 0, w, ch * 0.5);
+  }
+  return canvas;
 }
 
 function buildForeground(scene, pal, rand, w, h, night, batterySaver) {
@@ -737,13 +872,17 @@ export function drawFrame(ctx, scene, t) {
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(scene.layers.sky, 0, 0);
 
-  // clouds drift; two copies for a seamless loop
-  const drift = (t * scene.cloudSpeed * w) % w;
-  ctx.globalAlpha = 1;
-  ctx.drawImage(scene.layers.clouds, -drift, 0);
-  ctx.drawImage(scene.layers.clouds, w - drift, 0);
+  // sun rays sit behind the cloud deck
+  drawSunRays(ctx, scene, t);
+
+  // two cloud decks drift at different speeds for real parallax
+  drawCloudDeck(ctx, scene.layers.cloudsFar, (t * scene.cloudSpeedFar * w) % w, 0, w);
+  if (scene.layers.cloudsNear) {
+    drawCloudDeck(ctx, scene.layers.cloudsNear, (t * scene.cloudSpeedNear * w) % w, h * 0.012, w);
+  }
 
   ctx.drawImage(scene.layers.land, 0, 0);
+  drawWaterCrests(ctx, scene, t);
 
   // water shimmer + light column
   if (scene.waterBand.active) {
@@ -792,6 +931,9 @@ export function drawFrame(ctx, scene, t) {
     }
   }
 
+  drawMist(ctx, scene, t);
+  drawBirds(ctx, scene, t);
+
   // foreground
   drawForegroundLayer(ctx, scene, t);
 
@@ -810,6 +952,8 @@ export function drawFrame(ctx, scene, t) {
       ctx.stroke();
     }
   }
+
+  drawSplashes(ctx, scene, t);
 
   // sea spray
   for (const p of scene.spray) {
@@ -841,6 +985,7 @@ export function drawFrame(ctx, scene, t) {
     L.next = 3.5 + Math.random() * 7;
     L.flash = 1;
     L.bolt = makeBolt(scene.geo, Math.random);
+    if (typeof L.onStrike === "function") L.onStrike();
   }
   if (L.flash > 0) {
     ctx.fillStyle = rgba("#dce9ff", L.flash * 0.42);
@@ -858,6 +1003,8 @@ export function drawFrame(ctx, scene, t) {
     }
     L.flash = Math.max(0, L.flash - 0.06);
   }
+
+  drawGrade(ctx, scene);
 
   // fine grain: photographic texture, and no banding in the dark gradients
   if (scene.grain) {
@@ -983,18 +1130,23 @@ export class StormStage {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.options = { mood: "clear", time: "day", batterySaver: false, ...options };
+    this.options = { mood: "clear", time: "day", batterySaver: false, quality: "ultra", ...options };
     this.scene = null;
     this.raf = null;
     this.last = 0;
     this.t = 0;
     this.fps = 60;
+    this._fpsAcc = 0;
+    this._fpsFrames = 0;
+    this.snap = null;
+    this.fadeStart = 0;
+    this.fadeDur = 0;
     this._frame = this._frame.bind(this);
   }
 
-  setScene({ location, mood, time, batterySaver }) {
-    Object.assign(this.options, { location, mood, time, batterySaver });
-    this.rebuild();
+  setScene({ location, mood, time, batterySaver, quality }) {
+    Object.assign(this.options, { location, mood, time, batterySaver, quality });
+    this.rebuild(true);
   }
 
   resize(cssWidth, cssHeight, dpr = 1) {
@@ -1003,25 +1155,61 @@ export class StormStage {
     this.canvas.height = Math.round(cssHeight * dpr);
     this.canvas.style.width = `${cssWidth}px`;
     this.canvas.style.height = `${cssHeight}px`;
-    this.rebuild();
+    this.rebuild(false);
   }
 
-  rebuild() {
-    const { location, mood, time, batterySaver } = this.options;
+  rebuild(snapshot = false) {
+    const { location, mood, time, batterySaver, quality } = this.options;
     if (!location) return;
-    this.scene = buildScene({
+
+    // A cinematic dissolve: freeze the last frame, then fade the new scene in.
+    if (snapshot && this.scene && this.canvas.width > 0 && this.canvas.height > 0) {
+      if (!this.snap) this.snap = makeCanvas(this.canvas.width, this.canvas.height);
+      if (this.snap.width !== this.canvas.width || this.snap.height !== this.canvas.height) {
+        this.snap.width = this.canvas.width;
+        this.snap.height = this.canvas.height;
+      }
+      const sg = this.snap.getContext("2d");
+      sg.clearRect(0, 0, this.snap.width, this.snap.height);
+      sg.drawImage(this.canvas, 0, 0);
+      this.fadeStart = performance.now();
+      this.fadeDur = 1000;
+    }
+
+    const next = buildScene({
       location,
       mood,
       time,
       width: this.canvas.width,
       height: this.canvas.height,
       batterySaver,
+      quality,
     });
+    next.lightning.onStrike = () => {
+      if (typeof this.options.onLightning === "function") this.options.onLightning();
+    };
+    this.scene = next;
     this.drawOnce();
   }
 
   drawOnce() {
-    if (this.scene) drawFrame(this.ctx, this.scene, this.t);
+    if (!this.scene) return;
+    drawFrame(this.ctx, this.scene, this.t);
+    this._drawFade(performance.now());
+  }
+
+  _drawFade(now) {
+    if (!this.snap || !this.fadeDur) return;
+    const p = clamp((now - this.fadeStart) / this.fadeDur, 0, 1);
+    if (p >= 1) {
+      this.snap = null;
+      this.fadeDur = 0;
+      return;
+    }
+    this.ctx.save();
+    this.ctx.globalAlpha = 1 - p * p;
+    this.ctx.drawImage(this.snap, 0, 0);
+    this.ctx.restore();
   }
 
   start() {
@@ -1039,10 +1227,24 @@ export class StormStage {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.t += dt;
-    const minInterval = this.options.batterySaver ? 1000 / 30 : 0;
+
+    const q = this.options.quality || (this.options.batterySaver ? "battery" : "ultra");
+    const minInterval = q === "battery" ? 1000 / 30 : q === "balanced" ? 1000 / 45 : 0;
     if (!minInterval || now - (this._lastDraw || 0) >= minInterval) {
       this._lastDraw = now;
       drawFrame(this.ctx, this.scene, this.t);
+      this._drawFade(now);
+
+      // Measure frames actually drawn, so the readout reflects render cost
+      // rather than the display's refresh rate.
+      this._fpsAcc += (now - (this._fpsPrev || now)) / 1000;
+      this._fpsPrev = now;
+      this._fpsFrames++;
+      if (this._fpsAcc >= 0.5) {
+        this.fps = Math.round(this._fpsFrames / this._fpsAcc);
+        this._fpsAcc = 0;
+        this._fpsFrames = 0;
+      }
     }
     this.raf = requestAnimationFrame(this._frame);
   }
@@ -1054,4 +1256,182 @@ export function renderThumbnail(canvas, location, mood, time, w, h, dpr = 1) {
   canvas.height = Math.round(h * dpr);
   const scene = buildScene({ location, mood, time, width: canvas.width, height: canvas.height, batterySaver: true });
   drawFrame(canvas.getContext("2d"), scene, 1.5);
+}
+
+/* ------------------------------------------------------------- live layers */
+
+/** Two copies of a cloud deck, so the drift wraps without a visible seam. */
+function drawCloudDeck(ctx, layer, drift, y, w) {
+  if (!layer) return;
+  ctx.globalAlpha = 1;
+  ctx.drawImage(layer, -drift, y);
+  ctx.drawImage(layer, w - drift, y);
+}
+
+/** Soft volumetric rays fanning out of the sun on clear and partly cloudy days. */
+function drawSunRays(ctx, scene, t) {
+  const { w, h } = scene.geo;
+  const m = scene.geo.m;
+  const strength = scene.sunColumn.strength * (1 - Math.min(1, m.cover * 1.3));
+  if (strength < 0.05 || scene.night) return;
+
+  const cx = scene.sunColumn.x * w;
+  const cy = scene.sunColumn.y * h;
+  const len = Math.max(w, h) * 0.75;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const rays = 9;
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2 + t * 0.018;
+    const grad = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    grad.addColorStop(0, rgba(scene.pal.sun, 0.055 * strength));
+    grad.addColorStop(0.5, rgba(scene.pal.sun, 0.02 * strength));
+    grad.addColorStop(1, rgba(scene.pal.sun, 0));
+    ctx.fillStyle = grad;
+    const spread = 0.035;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a - spread) * len, cy + Math.sin(a - spread) * len);
+    ctx.lineTo(cx + Math.cos(a + spread) * len, cy + Math.sin(a + spread) * len);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Long swell lines and foam, clipped to the water so they never touch land. */
+function drawWaterCrests(ctx, scene, t) {
+  const band = scene.waterBand;
+  if (!band.active) return;
+  const { w, h } = scene.geo;
+  const m = scene.geo.m;
+  const pal = scene.pal;
+  const top = band.top;
+  const bottom = band.bottom;
+  const span = Math.max(1, bottom - top);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, top, w, span);
+  ctx.clip();
+
+  const rows = scene.batterySaver ? 9 : 16;
+  for (let i = 0; i < rows; i++) {
+    const p = (i + 1) / rows;
+    const y = top + span * Math.pow(p, 1.45);
+    const amp = span * 0.004 * (0.5 + p * 2.4) * (0.5 + m.wind);
+    const speed = 0.35 + p * 1.1;
+    ctx.beginPath();
+    const seg = 34;
+    for (let k = 0; k <= seg; k++) {
+      const x = (k / seg) * w;
+      const yy = y + Math.sin((k / seg) * Math.PI * 4 + t * speed + i * 1.7) * amp;
+      if (k === 0) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.strokeStyle = rgba(mix(pal.water[0], "#ffffff", 0.55), 0.05 + 0.1 * p);
+    ctx.lineWidth = Math.max(0.7, h * 0.0011 * (0.6 + p));
+    ctx.stroke();
+  }
+
+  const foam = scene.batterySaver ? 5 : 11;
+  for (let i = 0; i < foam; i++) {
+    const p = (i + 1) / foam;
+    const y = top + span * Math.pow(p, 1.6);
+    const x = (((i * 0.37 + t * 0.01 * (0.4 + p)) % 1) + 1) % 1 * w;
+    const len = w * (0.05 + 0.08 * (1 - p));
+    ctx.fillStyle = rgba("#eaf7fb", 0.05 + 0.09 * p * (0.5 + m.wind));
+    ctx.fillRect(x, y, len, Math.max(1, h * 0.0016 * (0.7 + p)));
+  }
+  ctx.restore();
+}
+
+/** Low drifting mist that thickens with humidity, rain and fog. */
+function drawMist(ctx, scene, t) {
+  const mist = scene.mist || 0;
+  if (mist < 0.03) return;
+  const { w, h, horizon } = scene.geo;
+  const tint = scene.dusk ? mix("#dfe9ee", scene.pal.accent, 0.3) : "#dfe9ee";
+  const bands = 4;
+  for (let i = 0; i < bands; i++) {
+    const y = horizon - h * 0.02 + i * h * 0.035;
+    const drift = Math.sin(t * 0.18 + i * 1.4) * w * 0.06;
+    const grad = ctx.createLinearGradient(0, y - h * 0.05, 0, y + h * 0.05);
+    grad.addColorStop(0, rgba(tint, 0));
+    grad.addColorStop(0.5, rgba(tint, (0.06 + 0.12 * mist) * (1 - i * 0.12)));
+    grad.addColorStop(1, rgba(tint, 0));
+    ctx.fillStyle = grad;
+    ctx.fillRect(drift - w * 0.1, y - h * 0.05, w * 1.2, h * 0.1);
+  }
+}
+
+/** Distant birds wheeling across fair-weather skies. */
+function drawBirds(ctx, scene, t) {
+  if (!scene.birds || !scene.birds.length) return;
+  const { w, h } = scene.geo;
+  ctx.save();
+  ctx.strokeStyle = rgba(scene.night ? "#dbe6ff" : "#0b1420", 0.42);
+  ctx.lineWidth = Math.max(1, h * 0.0015);
+  ctx.lineCap = "round";
+  for (const b of scene.birds) {
+    const x = ((((b.x + t * b.speed) % 1.1) + 1.1) % 1.1 - 0.05) * w;
+    const y = (b.y + Math.sin(t * 0.4 + b.phase) * 0.012) * h;
+    const s = b.size * Math.min(w, h) * 0.008;
+    const flap = Math.sin(t * b.flap + b.phase);
+    ctx.beginPath();
+    ctx.moveTo(x - s, y + s * 0.35 * flap);
+    ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.3 * flap, x, y);
+    ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.3 * flap, x + s, y + s * 0.35 * flap);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Raindrops breaking on the ground: small rings with a quick upward flick. */
+function drawSplashes(ctx, scene, t) {
+  if (!scene.splashes || !scene.splashes.length) return;
+  const { w, h } = scene.geo;
+  const rain = scene.geo.m.rain;
+  ctx.save();
+  for (const s of scene.splashes) {
+    const p = ((s.phase + t * s.speed * 0.7) % 1 + 1) % 1;
+    const x = s.x * w;
+    const y = s.y * h;
+    const r = p * s.size * h * 0.006;
+    ctx.strokeStyle = rgba("#dff1f6", (1 - p) * 0.3 * rain);
+    ctx.lineWidth = Math.max(0.6, h * 0.001);
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 1.6, r * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (p < 0.35) {
+      ctx.fillStyle = rgba("#eaf7fb", (1 - p * 2.8) * 0.25 * rain);
+      ctx.fillRect(x - r * 0.1, y - r * 2.2, Math.max(1, w * 0.0012), r * 2.2);
+    }
+  }
+  ctx.restore();
+}
+
+/** Final colour grade: cool storms, warm dusk, deep night. */
+function drawGrade(ctx, scene) {
+  const { w, h } = scene.geo;
+  const m = scene.geo.m;
+  let tint = null;
+  let alpha = 0;
+  if (scene.night) {
+    tint = "#0a1730";
+    alpha = 0.1;
+  } else if (scene.dusk) {
+    tint = "#ff9d5c";
+    alpha = 0.06;
+  } else if (m.dark > 0.15) {
+    tint = "#1a2a3d";
+    alpha = 0.06 + m.dark * 0.08;
+  }
+  if (!tint) return;
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, rgba(tint, alpha));
+  g.addColorStop(0.55, rgba(tint, alpha * 0.4));
+  g.addColorStop(1, rgba(tint, alpha * 0.15));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
 }
