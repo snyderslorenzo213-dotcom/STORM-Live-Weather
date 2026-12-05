@@ -1,0 +1,10 @@
+{
+  "name": "melissa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "MELISSA — a personal AI companion with memory, voice and a South African soul.",
+  "scripts": {
+    "dev": "npm --prefix server run dev & npm --prefix web run dev",
+    "build": "npm --prefix web run build"
+  }
+}

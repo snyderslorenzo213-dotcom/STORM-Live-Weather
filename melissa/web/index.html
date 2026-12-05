@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    />
+    <title>Melissa — your personal AI companion</title>
+    <meta
+      name="description"
+      content="Melissa is a warm, South African personal AI companion with memory, voice and a plan for your day."
+    />
+    <meta name="theme-color" content="#100b14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Melissa" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #100b14;
+        color: #f8f1f4;
+      }
+      #root:empty::after {
+        content: 'Melissa is getting ready…';
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 500 15px/1.4 system-ui, sans-serif;
+        letter-spacing: 0.02em;
+        color: #b9a8bb;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
