@@ -301,7 +301,7 @@ export default function ChatView({
             title={
               speechRecognitionSupported
                 ? 'Speak to Melissa'
-                : 'Voice input is not available in this browser'
+                : 'Voice input isn’t available here — use your keyboard’s mic'
             }
           >
             <Icon name={listening ? 'stop' : 'mic'} size={20} />
@@ -346,7 +346,7 @@ export default function ChatView({
               ? settings.handsFree
                 ? 'Hands-free is on — say “Melissa…”'
                 : 'Tap the mic and speak'
-              : 'Voice input needs Chrome · typing works everywhere'}
+              : 'No voice input here — use your keyboard’s mic, or type'}
           </span>
         </div>
       </div>

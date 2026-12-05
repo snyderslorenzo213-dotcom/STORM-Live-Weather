@@ -11,11 +11,12 @@ import { api, streamChat } from './lib/api.js';
 import {
   createRecognizer,
   languageTag,
-  loadVoices,
   pickVoice,
   speak,
   speechRecognitionSupported,
   stopSpeaking,
+  voiceErrorMessage,
+  watchVoices,
 } from './lib/voice.js';
 
 const TABS = [
@@ -86,6 +87,7 @@ export default function App() {
   const settingsTimer = useRef(null);
   const pendingSettings = useRef({});
   const toastTimer = useRef(null);
+  const voiceWarned = useRef(false);
 
   const showToast = useCallback((message) => {
     setToast(message);
@@ -137,9 +139,9 @@ export default function App() {
     };
   }, [applyBootstrap]);
 
-  useEffect(() => {
-    loadVoices().then(setVoices);
-  }, []);
+  // Voices can arrive late on Android (and Huawei phones rarely announce them),
+  // so subscribe instead of reading the list once.
+  useEffect(() => watchVoices(setVoices), []);
 
   useEffect(() => {
     document.documentElement.dataset.accent = settings.accent || 'amber';
@@ -205,15 +207,23 @@ export default function App() {
   /* ---------------------------------------------------------------- */
 
   const speakText = useCallback(
-    (text, id = null) => {
+    (text, id = null, quiet = false) => {
       if (!settings.voiceEnabled) {
         showToast('Spoken replies are switched off in Settings.');
         return;
       }
-      const voice = pickVoice(voices, languageTag(settings.language), settings.voiceName);
-      const started = speak(text, {
+      const warn = (reason) => {
+        // Automatic replies only explain a broken voice once per session.
+        if (quiet && voiceWarned.current) return;
+        voiceWarned.current = true;
+        showToast(voiceErrorMessage(reason));
+      };
+
+      const lang = languageTag(settings.language);
+      const voice = pickVoice(voices, lang, settings.voiceName);
+      const result = speak(text, {
         voice,
-        lang: languageTag(settings.language),
+        lang,
         rate: settings.rate,
         pitch: settings.pitch,
         onStart: () => {
@@ -226,10 +236,9 @@ export default function App() {
           speakingRef.current = false;
           setSpeakingId(null);
         },
+        onError: warn,
       });
-      if (!started) {
-        showToast('This browser has no speech engine. Try Chrome on Android.');
-      }
+      if (!result.queued) warn(result.reason);
     },
     [settings, voices, showToast]
   );
@@ -319,7 +328,7 @@ export default function App() {
             }
             api.conversations.list().then(setConversations).catch(() => {});
             if (settings.autoSpeak && settings.voiceEnabled) {
-              speakText(event.message.content, event.message.id);
+              speakText(event.message.content, event.message.id, true);
             }
           },
           onError: (message) => {
@@ -350,7 +359,7 @@ export default function App() {
       return;
     }
     if (!speechRecognitionSupported) {
-      showToast('Voice input needs Chrome on Android. Typing works everywhere.');
+      showToast('This browser can’t do voice input. Use your keyboard’s mic to dictate, or type.');
       return;
     }
     stopSpeaking();
@@ -377,11 +386,14 @@ export default function App() {
       onError: (error) => {
         setListening(false);
         setInterim('');
+        if (error === 'aborted') return;
         if (error === 'not-allowed' || error === 'service-not-allowed') {
           showToast('Mic permission is blocked. Allow it in your browser settings.');
         } else if (error === 'no-speech') {
           showToast('I didn’t catch that — try again.');
-        } else if (error !== 'aborted') {
+        } else if (['language-not-supported', 'network', 'audio-capture'].includes(error)) {
+          showToast(voiceErrorMessage(error));
+        } else {
           showToast('Voice input had a hiccup. You can type too.');
         }
       },
@@ -425,6 +437,10 @@ export default function App() {
           if (error === 'not-allowed' || error === 'service-not-allowed') {
             active = false;
             showToast('Hands-free needs microphone permission.');
+          } else if (['network', 'language-not-supported', 'audio-capture'].includes(error)) {
+            // Don't spin forever on a phone whose speech service can't run.
+            active = false;
+            showToast(voiceErrorMessage(error));
           }
         },
       });
@@ -679,7 +695,7 @@ export default function App() {
         setReminders((prev) => prev.filter((r) => !due.some((d) => d.id === r.id)));
         for (const reminder of due) showReminderNotification(reminder);
         if (settings.autoSpeak && settings.voiceEnabled) {
-          speakText(`Reminder: ${due[0].text}`);
+          speakText(`Reminder: ${due[0].text}`, null, true);
         }
       } catch {
         /* offline — try again on the next tick */

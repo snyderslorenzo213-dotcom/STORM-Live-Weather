@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Card, Chip, Slider, Toggle } from './ui.jsx';
 import { Icon } from './Icons.jsx';
+import { speechSynthesisSupported } from '../lib/voice.js';
 
 const LANGUAGES = [
   { id: 'auto', label: 'Both' },
@@ -186,10 +187,15 @@ export default function SettingsView({
               </option>
             ))}
           </select>
-          {!voices.length ? (
+          {!speechSynthesisSupported ? (
             <span className="field__hint">
-              Your browser hasn&apos;t shared its voices yet. Open this page in Chrome to choose
-              one.
+              This browser can’t speak out loud. Try Chrome, or use your phone’s screen reader —
+              typing and voice input still work.
+            </span>
+          ) : !voices.length ? (
+            <span className="field__hint">
+              No voices found on this phone yet. If spoken replies stay silent, add a voice in
+              Android Settings → Accessibility → Text-to-speech.
             </span>
           ) : null}
         </label>
