@@ -7,7 +7,12 @@ const OLLAMA_URL = process.env.OLLAMA_URL || 'http://ai:11434';
 const GROQ_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_URL = process.env.GROQ_URL || 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+
+// Groq's gpt-oss models accept a reasoning budget; keep it low so spoken
+// replies arrive quickly.
+const groqExtras = (model) =>
+  model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
 
 export const usingCloud = Boolean(GROQ_KEY);
 export const MODEL = usingCloud ? GROQ_MODEL : process.env.OLLAMA_MODEL || 'qwen2.5:3b';
@@ -75,6 +80,7 @@ async function* streamGroq(messages, opts = {}) {
       temperature: opts.temperature ?? 0.7,
       top_p: 0.9,
       max_tokens: opts.numPredict ?? 220,
+      ...groqExtras(GROQ_MODEL),
     }),
     signal: opts.signal,
   });
@@ -188,6 +194,7 @@ export async function complete(messages, opts = {}) {
         stream: false,
         temperature,
         max_tokens: numPredict,
+        ...groqExtras(GROQ_MODEL),
       }),
       signal: AbortSignal.timeout(timeout),
     });
