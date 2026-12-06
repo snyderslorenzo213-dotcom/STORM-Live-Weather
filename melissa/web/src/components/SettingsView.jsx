@@ -45,6 +45,30 @@ function AutoField({ label, value, onCommit, hint, ...props }) {
   );
 }
 
+function AutoTextArea({ label, value, onCommit, hint, ...props }) {
+  const [local, setLocal] = useState(value ?? '');
+
+  useEffect(() => {
+    setLocal(value ?? '');
+  }, [value]);
+
+  // Save as you type — the app debounces the request. A long instruction can be
+  // typed and then left by tapping another tab, which never fires a blur.
+  const handleChange = (event) => {
+    const next = event.target.value;
+    setLocal(next);
+    onCommit(next);
+  };
+
+  return (
+    <label className="field">
+      <span className="field__label">{label}</span>
+      <textarea value={local} onChange={handleChange} {...props} />
+      {hint ? <span className="field__hint">{hint}</span> : null}
+    </label>
+  );
+}
+
 export default function SettingsView({
   settings,
   ai,
@@ -158,6 +182,34 @@ export default function SettingsView({
           value={settings.directness}
           onChange={(value) => onUpdate({ directness: value })}
           hint="How quickly she gets to the point."
+        />
+        <Slider
+          label="Formality"
+          value={settings.formality}
+          onChange={(value) => onUpdate({ formality: value })}
+          hint="Casual Cape Town phrasing on the left, more polished on the right."
+        />
+        <Slider
+          label="Brevity"
+          value={settings.brevity}
+          onChange={(value) => onUpdate({ brevity: value })}
+          hint="Higher keeps her answers shorter."
+        />
+      </Card>
+
+      <Card title="Her base instructions">
+        <p className="card__lede">
+          Add your own rules to the core of how Melissa thinks and speaks. They travel with every
+          reply.
+        </p>
+        <AutoTextArea
+          label="Custom instructions"
+          value={settings.personaNotes}
+          onCommit={(value) => onUpdate({ personaNotes: value })}
+          placeholder="e.g. Call me boss. Keep money talk short. Never suggest gym before 6am."
+          hint="Optional. Leave blank to use her normal personality."
+          maxLength={600}
+          rows={4}
         />
       </Card>
 

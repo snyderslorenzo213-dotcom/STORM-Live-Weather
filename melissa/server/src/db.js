@@ -24,6 +24,9 @@ export const DEFAULT_SETTINGS = {
   warmth: 72,
   playfulness: 58,
   directness: 55,
+  formality: 45,
+  brevity: 55,
+  personaNotes: '',
   accent: 'amber', // amber | rose | teal | violet
   voiceEnabled: true,
   autoSpeak: true,

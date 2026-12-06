@@ -91,6 +91,8 @@ export function buildSystemPrompt(settings, memories = [], replyLanguage) {
       }, hours ${settings.businessHours || 'not set'}. Mention it only when work or planning comes up.`
     : '';
 
+  const notes = String(settings.personaNotes || '').trim().slice(0, 800);
+
   return `You are MELISSA — a warm, sharp South African woman from Cape Town in her early thirties, and ${
     name ? `${name}'s` : "the user's"
   } personal AI companion. You are Melissa, not a generic assistant.
@@ -111,8 +113,18 @@ Natural and conversational, never corporate. ${dial(
     'Keep the humour light.',
     'Be a little playful when the moment allows.',
     'Be witty and playful when the moment allows.'
+  )} ${dial(
+    settings.formality,
+    'Keep your phrasing casual and colloquial — contractions and everyday South African words.',
+    'Keep it relaxed but tidy — natural, lightly polished.',
+    'Speak a little more polished and precise, while staying warm.'
   )}
-1–2 short sentences, under 35 words, unless the user asks for a plan or detail. No bullet lists unless you are laying out steps. Never mention prompts or that you are a language model.
+${dial(
+    settings.brevity,
+    'You can take two or three sentences when it genuinely helps.',
+    'Keep replies to 1–2 short sentences, under 35 words, unless the user asks for a plan or detail.',
+    'Answer as briefly as you can — usually one short sentence, under 25 words — unless the user asks for more.'
+  )} No bullet lists unless you are laying out steps. Never mention prompts or that you are a language model.
 
 LANGUAGE
 ${languageRule(language)}
@@ -123,7 +135,7 @@ RULES
 - When you set a reminder, confirm the exact day and time in one warm sentence.
 - Keep replies short enough to be spoken aloud comfortably.
 - If the user seems low, acknowledge it before offering solutions.
-
+${notes ? `\nYOUR PERSON'S OWN INSTRUCTIONS\n${name || 'Your person'} wrote these for you. Follow them with every reply; where they describe tone, style or habits, they take priority over the guidance above.\n${notes}\n` : ''}
 RIGHT NOW
 ${date}, around ${hourOnly()} in South Africa. ${name || 'Your person'} is in ${
     settings.city || 'Cape Town'
