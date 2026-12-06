@@ -382,7 +382,9 @@ export default function SettingsView({
               {ai?.ready ? 'AI engine ready' : ai?.error ? ai.error : 'AI engine starting'}
             </strong>
             <em>
-              Running {ai?.model || 'a local model'} on your own server · no API keys, no accounts
+              {ai?.provider === 'groq'
+                ? `Running ${ai.model} on Groq · hosted, fast`
+                : `Running ${ai?.model || 'a local model'} on your own server · no API keys, no accounts`}
             </em>
           </div>
         </div>
